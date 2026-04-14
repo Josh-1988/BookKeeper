@@ -471,8 +471,56 @@ function fmtMoney(n){ return 'UGX ' + Number(n||0).toLocaleString(); }
 function fmtMoneyShort(n){ if(n>=1e6) return 'UGX '+(n/1e6).toFixed(1)+'M'; if(n>=1e3) return 'UGX '+(n/1e3).toFixed(0)+'K'; return 'UGX '+n; }
 function initials(name){ return (name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
 function hashPwd(p){ let h=0; for(let i=0;i<p.length;i++) h=(h*31+p.charCodeAt(i))>>>0; return h.toString(16); }
-function isEmail(s){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
-function isPhone(s){ return /^\+?[0-9]{9,15}$/.test(s.replace(/\s/g,'')); }
+function isEmail(s){ return /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/.test(s.trim()); }
+function isPhone(s){ return /^\+?[1-9][0-9]{7,14}$/.test(s.replace(/[\s\-\(\)]/g,'')); }
+function normalisePhone(s){ let p=s.replace(/[\s\-\(\)]/g,''); if(!p.startsWith('+')) p='+'+p; return p; }
+
+// Disposable/invalid email domains to block
+const BLOCKED_DOMAINS = ['mailinator.com','guerrillamail.com','10minutemail.com','trashmail.com','yopmail.com','throwam.com','fakeinbox.com','dispostable.com','sharklasers.com','spam4.me'];
+function isValidEmailDomain(email){
+  const dom = email.split('@')[1]?.toLowerCase()||'';
+  return !BLOCKED_DOMAINS.includes(dom);
+}
+
+function pwdStrength(pwd){
+  let score=0, tips=[];
+  if(pwd.length>=8) score++; else tips.push('8+ chars');
+  if(/[A-Z]/.test(pwd)) score++; else tips.push('uppercase');
+  if(/[0-9]/.test(pwd)) score++; else tips.push('number');
+  if(/[^A-Za-z0-9]/.test(pwd)) score++; else tips.push('symbol');
+  const labels=['','Weak','Fair','Good','Strong'];
+  const colors=['','var(--danger)','var(--warning)','var(--info)','var(--success)'];
+  return {score,label:labels[score]||'',color:colors[score]||'var(--danger)',tips};
+}
+
+function togglePwdVis(id,btn){
+  const inp=document.getElementById(id);
+  if(!inp) return;
+  inp.type=inp.type==='password'?'text':'password';
+  btn.textContent=inp.type==='password'?'👁':'🙈';
+}
+
+function resendOTP(){
+  if(!S.pendingReg) return;
+  const contact = S.authContact==='email' ? S.pendingReg.email : S.pendingReg.phone;
+  sendOTP(contact);
+  S.otpError='';
+  renderAuth();
+  toast('New verification code generated','info');
+}
+
+// Wire up password strength meter on register form
+document.addEventListener('input', e=>{
+  if(e.target.id==='r-pwd'){
+    const el=document.getElementById('pwd-strength');
+    if(!el) return;
+    const pwd=e.target.value;
+    if(!pwd){ el.innerHTML=''; return; }
+    const s=pwdStrength(pwd);
+    const bars=[1,2,3,4].map(n=>`<div style="flex:1;height:4px;border-radius:2px;background:${n<=s.score?s.color:'var(--border2)'}"></div>`).join('');
+    el.innerHTML=`<div style="display:flex;gap:3px;margin-bottom:3px">${bars}</div><div style="font-size:11px;color:${s.color}">${s.label}${s.tips.length?' — add: '+s.tips.join(', '):' password'}</div>`;
+  }
+});
 function randomBetween(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
 function daysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
 function monthOf(d){ return (d||'').slice(0,7); }
@@ -758,93 +806,111 @@ function renderAuth(){
 function renderLogin(){
   return `
   <div class="auth-box-title">Welcome back</div>
-  <div class="auth-box-sub">Sign in to your BookKeeper account</div>
-  <div id="login-error" class="form-error" style="margin-bottom:12px;${S.loginError?'':'display:none'}">${escHtml(S.loginError)}</div>
+  <div class="auth-box-sub">Sign in with your email address or phone number</div>
+  ${S.loginError?`<div class="form-error" style="background:var(--danger-l);border:1px solid #FCA5A5;border-radius:var(--rs);padding:10px 12px;margin-bottom:14px;font-size:13px;color:var(--danger)">⚠ ${escHtml(S.loginError)}</div>`:''}
   <div class="form-group">
-    <label class="form-label">Email or Phone</label>
-    <input class="form-input" id="l-cred" type="text" placeholder="email@example.com or +256..." value="">
+    <label class="form-label">Email or Phone number</label>
+    <input class="form-input" id="l-cred" type="text" placeholder="email@example.com or +256701234567" autocomplete="username">
   </div>
   <div class="form-group">
     <label class="form-label">Password</label>
-    <input class="form-input" id="l-pwd" type="password" placeholder="Enter your password">
+    <div style="position:relative">
+      <input class="form-input" id="l-pwd" type="password" placeholder="Enter your password" autocomplete="current-password" style="padding-right:42px">
+      <button type="button" onclick="togglePwdVis('l-pwd',this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px">👁</button>
+    </div>
   </div>
-  <button class="btn btn-primary btn-lg btn-block" id="btn-login">Sign in</button>
-  <div class="divider-text">or</div>
-  <button class="btn btn-outline btn-block" id="btn-go-register">Create a new account</button>
-  <div style="margin-top:20px;padding:12px;background:#F0FFF4;border-radius:var(--rs);border:1px solid #BBF7D0;font-size:12px;color:#065F46">
-    <strong>Demo accounts:</strong><br>
-    👤 john@kampala.ug / Demo@123 (Business owner)<br>
-    🛡️ admin@bookkeeper.ug / Admin@123 (Admin)
-  </div>`;
+  <button class="btn btn-primary btn-lg btn-block" id="btn-login">Sign in →</button>
+  <div class="divider-text">New to BookKeeper?</div>
+  <button class="btn btn-outline btn-block" id="btn-go-register">Create a free account</button>`;
 }
 
 function renderRegister(){
   const e=S.registerError||{};
   return `
   <div class="auth-box-title">Create your account</div>
-  <div class="auth-box-sub">Get your business books sorted in minutes</div>
+  <div class="auth-box-sub">Set up BookKeeper for your business — takes 2 minutes</div>
   <div class="auth-toggle">
-    <button class="auth-toggle-btn ${S.authMode==='register'?'active':''}" id="btn-mode-login" onclick="">Sign In</button>
+    <button class="auth-toggle-btn" id="btn-mode-login">Sign In</button>
     <button class="auth-toggle-btn active">Create Account</button>
   </div>
   <div class="form-group">
-    <label class="form-label">Business name</label>
-    <input class="form-input" id="r-bizname" placeholder="e.g. Kampala Grocers" value="${escHtml(S.pendingReg?.bizName||'')}">
-    ${e.bizName?`<div class="form-error">${e.bizName}</div>`:''}
+    <label class="form-label">Business name <span style="color:var(--danger)">*</span></label>
+    <input class="form-input" id="r-bizname" placeholder="e.g. Kampala Grocers Ltd" value="${escHtml(S.pendingReg?.bizName||'')}">
+    ${e.bizName?`<div class="form-error">⚠ ${e.bizName}</div>`:''}
   </div>
   <div class="form-group">
-    <label class="form-label">Your name</label>
-    <input class="form-input" id="r-name" placeholder="Full name" value="${escHtml(S.pendingReg?.name||'')}">
-    ${e.name?`<div class="form-error">${e.name}</div>`:''}
+    <label class="form-label">Your full name <span style="color:var(--danger)">*</span></label>
+    <input class="form-input" id="r-name" placeholder="First and last name" value="${escHtml(S.pendingReg?.name||'')}">
+    ${e.name?`<div class="form-error">⚠ ${e.name}</div>`:''}
   </div>
   <div class="form-group">
-    <label class="form-label">Sign up with</label>
+    <label class="form-label">Register with <span style="color:var(--danger)">*</span></label>
     <div class="contact-toggle">
-      <button class="contact-toggle-btn ${S.authContact==='email'?'active':''}" id="btn-contact-email">✉️ Gmail / Email</button>
-      <button class="contact-toggle-btn ${S.authContact==='phone'?'active':''}" id="btn-contact-phone">📱 Phone Number</button>
+      <button class="contact-toggle-btn ${S.authContact==='email'?'active':''}" id="btn-contact-email">✉️ Email address</button>
+      <button class="contact-toggle-btn ${S.authContact==='phone'?'active':''}" id="btn-contact-phone">📱 Phone number</button>
     </div>
     ${S.authContact==='email'
-      ? `<input class="form-input mt-2" id="r-contact" type="email" placeholder="your@gmail.com" value="${escHtml(S.pendingReg?.email||'')}">`
-      : `<input class="form-input mt-2" id="r-contact" type="tel" placeholder="+256 70 123 4567" value="${escHtml(S.pendingReg?.phone||'')}">`
+      ? `<input class="form-input mt-2" id="r-contact" type="email" placeholder="yourname@gmail.com" value="${escHtml(S.pendingReg?.email||'')}" autocomplete="email">
+         <div class="form-hint">Must be a valid, active email — a verification code will be sent</div>`
+      : `<input class="form-input mt-2" id="r-contact" type="tel" placeholder="+256 70 123 4567" value="${escHtml(S.pendingReg?.phone||'')}" autocomplete="tel">
+         <div class="form-hint">Include country code, e.g. +256 for Uganda. Verification code sent via SMS</div>`
     }
-    ${e.contact?`<div class="form-error">${e.contact}</div>`:''}
+    ${e.contact?`<div class="form-error">⚠ ${e.contact}</div>`:''}
   </div>
   <div class="form-group">
-    <label class="form-label">Password</label>
-    <input class="form-input" id="r-pwd" type="password" placeholder="Min. 6 characters">
-    ${e.pwd?`<div class="form-error">${e.pwd}</div>`:''}
+    <label class="form-label">Password <span style="color:var(--danger)">*</span></label>
+    <div style="position:relative">
+      <input class="form-input" id="r-pwd" type="password" placeholder="Min. 8 characters" autocomplete="new-password" style="padding-right:42px">
+      <button type="button" onclick="togglePwdVis('r-pwd',this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px">👁</button>
+    </div>
+    <div id="pwd-strength" style="margin-top:5px"></div>
+    ${e.pwd?`<div class="form-error">⚠ ${e.pwd}</div>`:''}
   </div>
   <div class="form-group">
-    <label class="form-label">Confirm password</label>
-    <input class="form-input" id="r-pwd2" type="password" placeholder="Repeat password">
-    ${e.pwd2?`<div class="form-error">${e.pwd2}</div>`:''}
+    <label class="form-label">Confirm password <span style="color:var(--danger)">*</span></label>
+    <input class="form-input" id="r-pwd2" type="password" placeholder="Re-enter your password" autocomplete="new-password">
+    ${e.pwd2?`<div class="form-error">⚠ ${e.pwd2}</div>`:''}
   </div>
-  <button class="btn btn-primary btn-lg btn-block" id="btn-register">Continue — Verify Account</button>
+  <div style="font-size:11px;color:var(--text3);margin-bottom:16px;line-height:1.6">
+    By creating an account you agree to our Terms of Service. Your data is stored securely and never shared with third parties.
+  </div>
+  <button class="btn btn-primary btn-lg btn-block" id="btn-register">Continue — Verify Account →</button>
   <div class="divider-text">Already have an account?</div>
   <button class="btn btn-outline btn-block" id="btn-go-login">Sign in instead</button>`;
 }
 
 function renderOTP(){
-  const contact = S.pendingReg ? (S.authContact==='email' ? S.pendingReg.email : S.pendingReg.phone) : '';
+  const isEmail = S.authContact==='email';
+  const contact = S.pendingReg ? (isEmail ? S.pendingReg.email : S.pendingReg.phone) : '';
+  const masked = isEmail
+    ? contact.replace(/(.{2}).+(@.+)/, '$1••••$2')
+    : contact.replace(/(\+\d{3})\d+(\d{3})/, '$1••••$2');
   return `
-  <div class="auth-box-title">Verify your account</div>
-  <div class="auth-box-sub">We sent a 6-digit code to <strong>${escHtml(contact)}</strong></div>
-  <div class="otp-demo-banner">
-    🔧 <strong>Demo mode:</strong> In production this is sent via SMS/email. Your OTP is:
-    <div class="otp-demo-code">${S.pendingOTP||'------'}</div>
+  <div class="auth-box-title">Verify your ${isEmail?'email':'phone'}</div>
+  <div class="auth-box-sub">
+    ${isEmail
+      ? `We've sent a 6-digit verification code to <strong>${escHtml(masked)}</strong>. Check your inbox (and spam folder).`
+      : `We've sent a 6-digit SMS to <strong>${escHtml(masked)}</strong>. It should arrive within 30 seconds.`
+    }
   </div>
-  ${S.otpError?`<div class="form-error" style="margin-bottom:12px;text-align:center">${escHtml(S.otpError)}</div>`:''}
+  <div style="background:${isEmail?'var(--info-l)':'var(--warning-l)'};border:1px solid ${isEmail?'#93C5FD':'#FDE68A'};border-radius:var(--rs);padding:12px 14px;margin-bottom:16px;font-size:12px;color:${isEmail?'var(--info)':'var(--warning)'}">
+    <div style="font-weight:600;margin-bottom:4px">${isEmail?'📧 Email sent':'📱 SMS sent'} — Demo mode</div>
+    <div style="color:var(--text2)">In production this is delivered to your ${isEmail?'email':'phone'}. For this demo, your OTP is:</div>
+    <div style="font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;letter-spacing:.18em;color:var(--text);text-align:center;margin-top:6px;padding:8px;background:rgba(255,255,255,.6);border-radius:4px">${S.pendingOTP||'------'}</div>
+  </div>
+  ${S.otpError?`<div style="background:var(--danger-l);border:1px solid #FCA5A5;border-radius:var(--rs);padding:10px 12px;margin-bottom:12px;font-size:13px;color:var(--danger)">⚠ ${escHtml(S.otpError)}</div>`:''}
   <div class="otp-inputs">
-    <input class="otp-input" id="otp0" maxlength="1" type="text" inputmode="numeric">
-    <input class="otp-input" id="otp1" maxlength="1" type="text" inputmode="numeric">
-    <input class="otp-input" id="otp2" maxlength="1" type="text" inputmode="numeric">
-    <input class="otp-input" id="otp3" maxlength="1" type="text" inputmode="numeric">
-    <input class="otp-input" id="otp4" maxlength="1" type="text" inputmode="numeric">
-    <input class="otp-input" id="otp5" maxlength="1" type="text" inputmode="numeric">
+    <input class="otp-input" id="otp0" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+    <input class="otp-input" id="otp1" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+    <input class="otp-input" id="otp2" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+    <input class="otp-input" id="otp3" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+    <input class="otp-input" id="otp4" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+    <input class="otp-input" id="otp5" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
   </div>
-  <button class="btn btn-primary btn-lg btn-block" id="btn-verify-otp">Verify & Create Account</button>
-  <div style="text-align:center;margin-top:14px">
+  <button class="btn btn-primary btn-lg btn-block" id="btn-verify-otp">Verify &amp; Activate Account</button>
+  <div style="text-align:center;margin-top:14px;display:flex;justify-content:center;gap:16px">
     <button class="btn btn-ghost" id="btn-back-register">← Change details</button>
+    <button class="btn btn-ghost" onclick="resendOTP()">Resend code</button>
   </div>`;
 }
 
@@ -873,20 +939,30 @@ function attachAuthEvents(){
     const contact=$('r-contact').value.trim(), pwd=$('r-pwd').value, pwd2=$('r-pwd2').value;
     const errs={};
     if(!bizName) errs.bizName='Business name is required.';
-    if(!name) errs.name='Your name is required.';
-    if(!contact) errs.contact=S.authContact==='email'?'Email address is required.':'Phone number is required.';
-    else if(S.authContact==='email'&&!isEmail(contact)) errs.contact='Please enter a valid email address.';
-    else if(S.authContact==='phone'&&!isPhone(contact)) errs.contact='Please enter a valid phone number (e.g. +256701234567).';
-    if(!pwd||pwd.length<6) errs.pwd='Password must be at least 6 characters.';
+    if(!name||name.split(' ').filter(Boolean).length<2) errs.name='Please enter your first and last name.';
+    if(!contact){
+      errs.contact=S.authContact==='email'?'Email address is required.':'Phone number is required.';
+    } else if(S.authContact==='email'){
+      if(!isEmail(contact)) errs.contact='Please enter a valid email address (e.g. yourname@gmail.com).';
+      else if(!isValidEmailDomain(contact)) errs.contact='This email domain is not accepted. Please use a real email address.';
+    } else {
+      if(!isPhone(contact)) errs.contact='Please enter a valid phone number with country code (e.g. +256701234567).';
+    }
+    if(!pwd||pwd.length<8) errs.pwd='Password must be at least 8 characters.';
+    else if(pwdStrength(pwd).score<2) errs.pwd='Password is too weak. Add uppercase letters, numbers, or symbols.';
     if(pwd!==pwd2) errs.pwd2='Passwords do not match.';
     if(Object.keys(errs).length){ S.registerError=errs; renderAuth(); return; }
-    // Check if contact exists
+    // Check uniqueness
     const existing = DB.getUsers();
-    if(S.authContact==='email' && existing.find(u=>u.email===contact.toLowerCase())) { S.registerError={contact:'This email is already registered.'}; renderAuth(); return; }
-    if(S.authContact==='phone' && existing.find(u=>u.phone===contact)) { S.registerError={contact:'This phone number is already registered.'}; renderAuth(); return; }
+    const normContact = S.authContact==='phone' ? normalisePhone(contact) : contact.toLowerCase();
+    if(S.authContact==='email' && existing.find(u=>u.email===normContact)){ S.registerError={contact:'This email is already registered. Try signing in.'}; renderAuth(); return; }
+    if(S.authContact==='phone' && existing.find(u=>u.phone===normContact)){ S.registerError={contact:'This phone number is already registered. Try signing in.'}; renderAuth(); return; }
     S.registerError={};
-    S.pendingReg = { bizName, name, email:S.authContact==='email'?contact.toLowerCase():'', phone:S.authContact==='phone'?contact:'', pwd };
-    const code = sendOTP(contact);
+    S.pendingReg = { bizName, name,
+      email: S.authContact==='email' ? normContact : '',
+      phone: S.authContact==='phone' ? normContact : '',
+      pwd };
+    sendOTP(normContact);
     S.authMode='otp'; S.otpError='';
     renderAuth();
   };
@@ -1528,45 +1604,221 @@ function renderSettings(){
    ADMIN SECTIONS
 ═══════════════════════════════════════════════ */
 function renderAdminOverview(){
-  const biz = DB.getBiz(); const users = DB.getUsers().filter(u=>u.role!=='admin'); const tx = DB.getTx();
-  const totalIncome = tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
-  const totalExpense = tx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
-  const active = biz.filter(b=>b.status==='active').length;
-  const pending = biz.filter(b=>b.status==='pending').length;
-  const recentTx = [...tx].sort((a,b)=>b.created.localeCompare(a.created)).slice(0,10);
-  const recentBiz = [...biz].sort((a,b)=>b.created.localeCompare(a.created)).slice(0,5);
+  const biz = DB.getBiz();
+  const users = DB.getUsers().filter(u=>u.role!=='admin');
+  const tx = DB.getTx();
+  const todayStr = today();
+  const thisMonth = todayStr.slice(0,7);
+  const lastMonth = getPrevMonth(thisMonth);
+
+  // Core stats
+  const active=biz.filter(b=>b.status==='active').length;
+  const pending=biz.filter(b=>b.status==='pending').length;
+  const suspended=biz.filter(b=>b.status==='suspended').length;
+  const txToday=tx.filter(t=>t.date===todayStr).length;
+  const txThisMonth=tx.filter(t=>monthOf(t.date)===thisMonth).length;
+  const txLastMonth=tx.filter(t=>monthOf(t.date)===lastMonth).length;
+  const incomeTotal=tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expenseTotal=tx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const incomeMonth=tx.filter(t=>t.type==='income'&&monthOf(t.date)===thisMonth).reduce((s,t)=>s+t.amount,0);
+  const expenseMonth=tx.filter(t=>t.type==='expense'&&monthOf(t.date)===thisMonth).reduce((s,t)=>s+t.amount,0);
+  const newBizThisMonth=biz.filter(b=>monthOf(b.created)===thisMonth).length;
+  const storageKB=Math.round(JSON.stringify(localStorage).length/1024);
+  const slotPct=Math.round(biz.length/150*100);
+
+  // Recent activity (last 20 tx across all biz)
+  const recentTx=[...tx].sort((a,b)=>b.created.localeCompare(a.created)).slice(0,12);
+  const bizMap={};
+  biz.forEach(b=>{bizMap[b.id]=b.name;});
+  const txMap={};
+  tx.forEach(t=>{txMap[t.bizId]=(txMap[t.bizId]||0)+1;});
+
+  // Top 5 businesses by transaction count
+  const topBiz=[...biz].sort((a,b)=>(txMap[b.id]||0)-(txMap[a.id]||0)).slice(0,5);
+  const maxTx=Math.max(...topBiz.map(b=>txMap[b.id]||0),1);
+
+  // Pending approvals
+  const pendingBiz=biz.filter(b=>b.status==='pending');
+
+  // 6-month platform trend
+  const months6=[];
+  for(let i=5;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);months6.push(d.toISOString().slice(0,7));}
+  const trendData=months6.map(m=>{
+    const inc=tx.filter(t=>t.type==='income'&&monthOf(t.date)===m).reduce((s,t)=>s+t.amount,0);
+    const exp=tx.filter(t=>t.type==='expense'&&monthOf(t.date)===m).reduce((s,t)=>s+t.amount,0);
+    return {month:m,income:inc,expense:exp,label:new Date(m+'-01').toLocaleDateString('en',{month:'short'})};
+  });
+
   return `
-  <div class="page-header"><div class="page-title">System Overview</div><div class="page-subtitle">All businesses, users, and transactions across the platform</div></div>
-  <div class="grid-4 mb-4">
-    <div class="stat-card"><div class="flex justify-between items-center mb-4"><div class="stat-label">Total Businesses</div><div class="stat-icon admin-stat-icon">🏢</div></div><div class="stat-value">${biz.length}</div><div class="stat-sub">${active} active · ${pending} pending</div></div>
-    <div class="stat-card"><div class="flex justify-between items-center mb-4"><div class="stat-label">Total Users</div><div class="stat-icon admin-stat-icon">👥</div></div><div class="stat-value">${users.length}</div><div class="stat-sub">Across all businesses</div></div>
-    <div class="stat-card"><div class="flex justify-between items-center mb-4"><div class="stat-label">Total Transactions</div><div class="stat-icon admin-stat-icon">💳</div></div><div class="stat-value">${tx.length}</div><div class="stat-sub">Platform-wide</div></div>
-    <div class="stat-card"><div class="flex justify-between items-center mb-4"><div class="stat-label">Platform Revenue</div><div class="stat-icon admin-stat-icon">💰</div></div><div class="stat-value" style="font-size:18px">${fmtMoneyShort(totalIncome)}</div><div class="stat-sub">Tracked by all businesses</div></div>
+  <div class="page-header">
+    <div class="page-title">Admin Dashboard</div>
+    <div class="page-subtitle">Platform overview · ${fmtDate(todayStr)} · Last updated just now</div>
   </div>
-  <div class="grid-2">
+
+  <!-- KPI row 1 -->
+  <div class="grid-4" style="margin-bottom:14px">
+    <div class="stat-card" style="border-top:3px solid var(--admin)">
+      <div class="flex justify-between items-center mb-4"><div class="stat-label">Total Businesses</div>
+        <div class="stat-icon" style="background:var(--admin-l);color:var(--admin)">🏢</div></div>
+      <div class="stat-value">${biz.length}</div>
+      <div class="stat-sub">
+        <span style="color:var(--success)">● ${active} active</span> &nbsp;
+        <span style="color:var(--warning)">● ${pending} pending</span> &nbsp;
+        <span style="color:var(--danger)">● ${suspended} suspended</span>
+      </div>
+      <div class="progress-bar" style="margin-top:8px"><div class="progress-fill" style="width:${slotPct}%;background:var(--admin)"></div></div>
+      <div style="font-size:10px;color:var(--text3);margin-top:3px">${biz.length}/150 slots used (${slotPct}%)</div>
+    </div>
+    <div class="stat-card" style="border-top:3px solid var(--primary)">
+      <div class="flex justify-between items-center mb-4"><div class="stat-label">Users</div>
+        <div class="stat-icon" style="background:var(--primary-l);color:var(--primary)">👥</div></div>
+      <div class="stat-value">${users.length}</div>
+      <div class="stat-sub">
+        <span>${users.filter(u=>u.role==='owner').length} owners</span> · 
+        <span>${users.filter(u=>u.role==='accountant').length} accountants</span>
+      </div>
+      <div style="font-size:11px;color:var(--success);margin-top:6px">+${newBizThisMonth} new businesses this month</div>
+    </div>
+    <div class="stat-card" style="border-top:3px solid var(--info)">
+      <div class="flex justify-between items-center mb-4"><div class="stat-label">Transactions</div>
+        <div class="stat-icon" style="background:var(--info-l);color:var(--info)">💳</div></div>
+      <div class="stat-value">${tx.length}</div>
+      <div class="stat-sub">${txToday} today · ${txThisMonth} this month</div>
+      <div style="font-size:11px;color:${txThisMonth>=txLastMonth?'var(--success)':'var(--danger)'};margin-top:6px">
+        ${txLastMonth>0?`${txThisMonth>=txLastMonth?'▲':'▼'} ${Math.abs(Math.round((txThisMonth-txLastMonth)/txLastMonth*100))}% vs last month`:'First month of data'}
+      </div>
+    </div>
+    <div class="stat-card" style="border-top:3px solid var(--success)">
+      <div class="flex justify-between items-center mb-4"><div class="stat-label">Platform Volume</div>
+        <div class="stat-icon" style="background:var(--success-l);color:var(--success)">💰</div></div>
+      <div class="stat-value" style="font-size:18px;color:var(--success)">${fmtMoneyShort(incomeTotal)}</div>
+      <div class="stat-sub">All-time income tracked</div>
+      <div style="font-size:11px;color:var(--text2);margin-top:6px">This month: ${fmtMoneyShort(incomeMonth)}</div>
+    </div>
+  </div>
+
+  <!-- KPI row 2 (this month) -->
+  <div class="grid-4" style="margin-bottom:20px">
+    <div class="stat-card">
+      <div class="stat-label">This Month — Income</div>
+      <div class="stat-value" style="font-size:18px;color:var(--success)">${fmtMoneyShort(incomeMonth)}</div>
+      <div class="stat-sub">Across all businesses</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">This Month — Expenses</div>
+      <div class="stat-value" style="font-size:18px;color:var(--danger)">${fmtMoneyShort(expenseMonth)}</div>
+      <div class="stat-sub">Across all businesses</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pending Approvals</div>
+      <div class="stat-value" style="font-size:28px;color:${pending>0?'var(--warning)':'var(--success)'}">${pending}</div>
+      <div class="stat-sub">${pending>0?`<button class="btn btn-outline btn-sm" onclick="navigate('admin-businesses')">Review now →</button>`:'All clear ✓'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Storage Used</div>
+      <div class="stat-value" style="font-size:24px">${storageKB}<span style="font-size:14px;font-weight:400;color:var(--text2)">KB</span></div>
+      <div class="stat-sub">localStorage · ${tx.length} records</div>
+    </div>
+  </div>
+
+  <!-- Trend chart + top businesses -->
+  <div class="grid-2" style="margin-bottom:16px">
     <div class="card">
-      <div class="card-header"><div class="card-title">Recently Registered Businesses</div><button class="btn btn-ghost btn-sm" onclick="navigate('admin-businesses')">View all →</button></div>
+      <div class="card-header">
+        <div class="card-title">6-Month Platform Trend</div>
+        <div class="flex gap-2">
+          <span class="chip text-xs" style="background:var(--success-l);color:var(--success);border:none">■ Income</span>
+          <span class="chip text-xs" style="background:var(--danger-l);color:var(--danger);border:none">■ Expense</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">${barChart(trendData,'#059669','#DC2626')}</div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px">
+          ${trendData.map(d=>`<span style="font-size:10px;color:var(--text3)">${d.label}</span>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Top Businesses by Activity</div>
+        <button class="btn btn-ghost btn-sm" onclick="navigate('admin-businesses')">All →</button>
+      </div>
+      <div class="card-body">
+        ${topBiz.map((b,i)=>`
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:11px;font-weight:700;color:var(--text3);width:16px">#${i+1}</span>
+              <div>
+                <div style="font-size:13px;font-weight:500">${escHtml(b.name)}</div>
+                <span class="badge ${statusBadge(b.status)} text-xs">${b.status}</span>
+              </div>
+            </div>
+            <span class="mono text-sm font-medium">${txMap[b.id]||0} txn</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${Math.round((txMap[b.id]||0)/maxTx*100)}%"></div></div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending approvals + recent activity -->
+  <div class="grid-2" style="margin-bottom:16px">
+    ${pendingBiz.length?`
+    <div class="card" style="border-top:3px solid var(--warning)">
+      <div class="card-header">
+        <div class="card-title" style="color:var(--warning)">⏳ Pending Approvals (${pendingBiz.length})</div>
+        <button class="btn btn-ghost btn-sm" onclick="navigate('admin-businesses')">View all →</button>
+      </div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Business</th><th>Status</th><th>Joined</th></tr></thead>
-        <tbody>${recentBiz.map(b=>`<tr>
-          <td><div class="font-medium">${escHtml(b.name)}</div><div class="text-xs text-muted">${escHtml(b.ownerName)}</div></td>
-          <td><span class="badge ${statusBadge(b.status)}">${b.status}</span></td>
+        <thead><tr><th>Business</th><th>Registered</th><th>Action</th></tr></thead>
+        <tbody>${pendingBiz.map(b=>`<tr>
+          <td><div class="font-medium">${escHtml(b.name)}</div><div class="text-xs text-muted">${escHtml(b.email||b.phone||'—')}</div></td>
           <td class="text-sm text-muted">${fmtDate(b.created)}</td>
+          <td>
+            <button class="btn btn-success btn-sm" onclick="adminBizAction('${b.id}','active');renderSection()">Approve</button>
+            <button class="btn btn-outline btn-sm" onclick="adminBizAction('${b.id}','suspended');renderSection()">Reject</button>
+          </td>
         </tr>`).join('')}
         </tbody>
       </table></div>
-    </div>
+    </div>` : `
+    <div class="card" style="border-top:3px solid var(--success)">
+      <div class="card-header"><div class="card-title" style="color:var(--success)">✓ No Pending Approvals</div></div>
+      <div class="card-body">
+        <div class="empty-state" style="padding:24px">
+          <div class="empty-state-icon">✅</div>
+          <div class="empty-state-text">All businesses have been reviewed.</div>
+        </div>
+      </div>
+    </div>`}
+
     <div class="card">
-      <div class="card-header"><div class="card-title">Recent Transactions (All Businesses)</div></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Business</th><th>Description</th><th class="text-right">Amount</th></tr></thead>
-        <tbody>${recentTx.map(t=>{ const b=DB.getBiz().find(b=>b.id===t.bizId); return `<tr>
-          <td class="text-xs text-muted">${escHtml(b?.name||'Unknown')}</td>
-          <td class="text-sm">${escHtml(t.description)}</td>
-          <td class="mono text-right text-sm ${t.type==='income'?'amount-in':'amount-out'}">${t.type==='income'?'+':'-'}${fmtMoneyShort(t.amount)}</td>
-        </tr>`; }).join('')}
-        </tbody>
-      </table></div>
+      <div class="card-header"><div class="card-title">Live Activity Feed</div><span class="badge badge-green" style="font-size:10px">● Live</span></div>
+      <div style="max-height:280px;overflow-y:auto">
+        ${recentTx.map(t=>`
+        <div style="display:flex;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);align-items:flex-start">
+          <div style="width:28px;height:28px;border-radius:6px;background:${t.type==='income'?'var(--success-l)':'var(--danger-l)'};display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">${t.type==='income'?'💰':'💸'}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:12px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(t.description)}</div>
+            <div style="font-size:11px;color:var(--text3)">${escHtml(bizMap[t.bizId]||'Unknown')} · ${fmtDate(t.date)}</div>
+          </div>
+          <div class="mono text-sm font-medium ${t.type==='income'?'amount-in':'amount-out'}" style="flex-shrink:0">${t.type==='income'?'+':'-'}${fmtMoneyShort(t.amount)}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">Quick Actions</div></div>
+    <div class="card-body" style="display:flex;flex-wrap:wrap;gap:10px">
+      <button class="btn btn-admin btn-sm" onclick="openCreateBizModal()">🏢 Add Business</button>
+      <button class="btn btn-admin btn-sm" onclick="navigate('admin-businesses')">⏳ Review Pending (${pending})</button>
+      <button class="btn btn-outline btn-sm" onclick="adminExportAll()">⬇ Export All Data</button>
+      <button class="btn btn-outline btn-sm" onclick="navigate('admin-transactions')">💳 Monitor Transactions</button>
+      <button class="btn btn-outline btn-sm" onclick="adminClearAllTx()">🗑 Clear All Transactions</button>
+      <button class="btn btn-danger btn-sm" onclick="adminResetDemo()">🔄 Reset Demo Data</button>
     </div>
   </div>`;
 }
@@ -1603,16 +1855,23 @@ function renderBizRows(biz,txMap){
     if(q&&!b.name.toLowerCase().includes(q)&&!b.ownerName.toLowerCase().includes(q)) return false;
     return true;
   }).map(b=>`<tr>
-    <td><div class="font-medium">${escHtml(b.name)}</div><div class="text-xs text-muted">${escHtml(b.ownerName)}</div></td>
+    <td>
+      <div class="font-medium">${escHtml(b.name)}</div>
+      <div class="text-xs text-muted">${escHtml(b.ownerName)}</div>
+    </td>
     <td class="text-xs text-muted">${escHtml(b.email||b.phone||'—')}</td>
     <td><span class="badge ${statusBadge(b.status)}">${b.status}</span></td>
     <td><span class="chip text-xs">${b.plan||'starter'}</span></td>
     <td class="text-muted">${txMap[b.id]||0}</td>
     <td class="text-sm text-muted">${fmtDate(b.created)}</td>
-    <td>
+    <td style="white-space:nowrap">
       ${b.status==='pending'?`<button class="btn btn-success btn-sm" onclick="adminBizAction('${b.id}','active')">Approve</button> `:''}
-      ${b.status!=='suspended'?`<button class="btn btn-outline btn-sm" onclick="adminBizAction('${b.id}','suspended')">Suspend</button>`:`<button class="btn btn-outline btn-sm" onclick="adminBizAction('${b.id}','active')">Restore</button>`}
+      ${b.status!=='suspended'
+        ?`<button class="btn btn-outline btn-sm" onclick="adminBizAction('${b.id}','suspended')">Suspend</button>`
+        :`<button class="btn btn-success btn-sm" onclick="adminBizAction('${b.id}','active')">Restore</button>`}
       <button class="btn btn-ghost btn-sm" onclick="adminViewBiz('${b.id}')">View</button>
+      <button class="btn btn-ghost btn-sm" title="Clear transactions" onclick="adminClearBizTx('${b.id}')">🗑 Txn</button>
+      <button class="btn btn-danger btn-sm" onclick="adminDeleteBiz('${b.id}')">Delete</button>
     </td>
   </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text3)">No businesses match your filter</td></tr>';
 }
@@ -1741,11 +2000,33 @@ function renderAdminSettings(){
         </div>
       </div>
       <div class="card" style="margin-bottom:16px">
-        <div class="card-header"><div class="card-title">Data Management</div></div>
+        <div class="card-header"><div class="card-title">Data Management &amp; Clearing</div></div>
         <div class="card-body">
-          <button class="btn btn-outline btn-block" style="margin-bottom:8px" onclick="adminExportAll()">⬇ Export All Data (CSV)</button>
-          <button class="btn btn-outline btn-block" style="margin-bottom:8px" onclick="toast('Backup created (demo)','success')">💾 Create Backup</button>
-          <button class="btn btn-danger btn-block" onclick="adminResetDemo()">🔄 Reset Demo Data</button>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:12px;padding:10px 12px;background:var(--warning-l);border:1px solid #FDE68A;border-radius:var(--rs)">
+            ⚠ Data clearing actions are permanent and cannot be undone. Use with caution.
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+              <div><div style="font-size:13px;font-weight:500">Export all platform data</div><div style="font-size:11px;color:var(--text3)">Full CSV of all transactions</div></div>
+              <button class="btn btn-outline btn-sm" onclick="adminExportAll()">⬇ Export CSV</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+              <div><div style="font-size:13px;font-weight:500">Clear all transactions</div><div style="font-size:11px;color:var(--text3)">Remove every transaction across all ${DB.getTx().length} records</div></div>
+              <button class="btn btn-danger btn-sm" onclick="adminClearAllTx()">🗑 Clear All</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+              <div><div style="font-size:13px;font-weight:500">Remove suspended businesses</div><div style="font-size:11px;color:var(--text3)">${DB.getBiz().filter(b=>b.status==='suspended').length} suspended businesses and their data</div></div>
+              <button class="btn btn-danger btn-sm" onclick="adminClearInactiveBiz()">🗑 Clear Inactive</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+              <div><div style="font-size:13px;font-weight:500">Reset to demo data</div><div style="font-size:11px;color:var(--text3)">Wipe everything and re-seed with demo businesses</div></div>
+              <button class="btn btn-danger btn-sm" onclick="adminResetDemo()">🔄 Reset Demo</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0">
+              <div><div style="font-size:13px;font-weight:500">Wipe all data</div><div style="font-size:11px;color:var(--text3)">Delete every business, user, and transaction permanently</div></div>
+              <button class="btn btn-danger btn-sm" onclick="adminWipeAll()">💥 Wipe Everything</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="card">
@@ -1946,6 +2227,49 @@ function adminBizAction(bizId,status){
   renderSection();
 }
 
+function adminClearBizTx(bizId){
+  const biz=DB.getBiz().find(b=>b.id===bizId);
+  const count=DB.getTx().filter(t=>t.bizId===bizId).length;
+  if(!confirm(`Delete all ${count} transactions for "${biz?.name}"?\n\nThis cannot be undone.`)) return;
+  DB.setTx(DB.getTx().filter(t=>t.bizId!==bizId));
+  toast(`Cleared ${count} transactions for ${biz?.name}`,'success');
+  renderSection();
+}
+
+function adminDeleteBiz(bizId){
+  const biz=DB.getBiz().find(b=>b.id===bizId);
+  if(!biz) return;
+  const txCount=DB.getTx().filter(t=>t.bizId===bizId).length;
+  const userCount=DB.getUsers().filter(u=>u.bizId===bizId).length;
+  if(!confirm(`Permanently delete "${biz.name}"?\n\nThis will also delete:\n• ${userCount} user account(s)\n• ${txCount} transactions\n\nThis CANNOT be undone.`)) return;
+  DB.setBiz(DB.getBiz().filter(b=>b.id!==bizId));
+  DB.setUsers(DB.getUsers().filter(u=>u.bizId!==bizId));
+  DB.setTx(DB.getTx().filter(t=>t.bizId!==bizId));
+  toast(`"${biz.name}" and all related data permanently deleted`,'success');
+  renderSection();
+}
+
+function adminClearAllTx(){
+  const count=DB.getTx().length;
+  if(!count){ toast('No transactions to clear','info'); return; }
+  if(!confirm(`Delete ALL ${count} transactions across ALL businesses?\n\nThis will clear every transaction record on the platform.\n\nThis CANNOT be undone.`)) return;
+  DB.setTx([]);
+  toast(`Cleared all ${count} transactions from the platform`,'success');
+  renderSection();
+}
+
+function adminClearInactiveBiz(){
+  const inactive=DB.getBiz().filter(b=>b.status==='suspended');
+  if(!inactive.length){ toast('No suspended businesses to clear','info'); return; }
+  if(!confirm(`Remove all ${inactive.length} suspended businesses and their data?`)) return;
+  const ids=inactive.map(b=>b.id);
+  DB.setBiz(DB.getBiz().filter(b=>!ids.includes(b.id)));
+  DB.setUsers(DB.getUsers().filter(u=>!ids.includes(u.bizId)));
+  DB.setTx(DB.getTx().filter(t=>!ids.includes(t.bizId)));
+  toast(`Removed ${inactive.length} suspended businesses`,'success');
+  renderSection();
+}
+
 function adminViewBiz(bizId){
   const biz=DB.getBiz().find(b=>b.id===bizId);
   const users=DB.getUsers().filter(u=>u.bizId===bizId);
@@ -1991,6 +2315,22 @@ function adminResetDemo(){
   localStorage.removeItem('bk_users'); localStorage.removeItem('bk_businesses'); localStorage.removeItem('bk_transactions');
   seedData();
   toast('Demo data reset successfully','success'); renderSection();
+}
+
+function adminWipeAll(){
+  if(!prompt('Type DELETE to confirm wiping all data:')?.trim().toUpperCase()==='DELETE') return;
+  // Actually check the prompt value
+  const val = prompt('Type DELETE to permanently remove all businesses, users, and transactions:');
+  if(val?.trim().toUpperCase()!=='DELETE'){ toast('Wipe cancelled','info'); return; }
+  localStorage.removeItem('bk_seeded');
+  localStorage.removeItem('bk_users');
+  localStorage.removeItem('bk_businesses');
+  localStorage.removeItem('bk_transactions');
+  // Re-create only admin account
+  DB.addUser({id:'admin',name:'System Admin',email:ADMIN_EMAIL,phone:'+256700000000',role:'admin',bizId:null,pwd:hashPwd('Admin@123'),created:now(),verified:true});
+  DB.set('seeded',true);
+  toast('All data wiped. Only admin account remains.','success');
+  renderSection();
 }
 
 function adminExportAll(){
