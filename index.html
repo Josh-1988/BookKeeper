@@ -1,0 +1,2652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookKeeper — WhatsApp Financial System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F1F5F9;--surface:#fff;--surface2:#F8FAFC;
+  --primary:#0D9488;--primary-d:#0F766E;--primary-l:#CCFBF1;--primary-t:rgba(13,148,136,.1);
+  --admin:#7C3AED;--admin-d:#6D28D9;--admin-l:#EDE9FE;--admin-t:rgba(124,58,237,.1);
+  --success:#059669;--success-l:#D1FAE5;
+  --danger:#DC2626;--danger-l:#FEE2E2;
+  --warning:#D97706;--warning-l:#FEF3C7;
+  --info:#2563EB;--info-l:#DBEAFE;
+  --text:#0F172A;--text2:#64748B;--text3:#94A3B8;
+  --border:#E2E8F0;--border2:#CBD5E1;
+  --sidebar:240px;--topbar:56px;
+  --r:10px;--rs:6px;
+  --shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+input,select,textarea,button{font-family:inherit;font-size:14px}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ─── BUTTONS ─── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--r);border:none;font-weight:600;font-size:13px;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-d)}
+.btn-admin{background:var(--admin);color:#fff}.btn-admin:hover{background:var(--admin-d)}
+.btn-outline{background:transparent;color:var(--text);border:1.5px solid var(--border2)}.btn-outline:hover{background:var(--surface2)}
+.btn-ghost{background:transparent;color:var(--text2);border:none}.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{opacity:.9}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{opacity:.9}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-lg{padding:11px 24px;font-size:15px}
+.btn-block{width:100%;justify-content:center}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-icon{padding:7px;border-radius:var(--rs)}
+
+/* ─── FORMS ─── */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;letter-spacing:.03em;text-transform:uppercase}
+.form-input{width:100%;padding:9px 12px;border:1.5px solid var(--border2);border-radius:var(--rs);background:var(--surface);color:var(--text);transition:border-color .15s;outline:none}
+.form-input:focus{border-color:var(--primary)}
+.form-input.admin:focus{border-color:var(--admin)}
+.form-select{width:100%;padding:9px 12px;border:1.5px solid var(--border2);border-radius:var(--rs);background:var(--surface);color:var(--text);appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:32px;outline:none}
+.form-select:focus{border-color:var(--primary)}
+.form-hint{font-size:11px;color:var(--text3);margin-top:4px}
+.form-error{font-size:11px;color:var(--danger);margin-top:4px}
+.input-group{position:relative}
+.input-group .form-input{padding-left:38px}
+.input-group .input-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}
+
+/* ─── BADGES ─── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.03em}
+.badge-green{background:var(--success-l);color:var(--success)}
+.badge-red{background:var(--danger-l);color:var(--danger)}
+.badge-yellow{background:var(--warning-l);color:var(--warning)}
+.badge-blue{background:var(--info-l);color:var(--info)}
+.badge-teal{background:var(--primary-l);color:var(--primary-d)}
+.badge-violet{background:var(--admin-l);color:var(--admin)}
+.badge-gray{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+
+/* ─── CARDS ─── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:14px;font-weight:600;color:var(--text)}
+.card-body{padding:16px 20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow)}
+.stat-label{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.stat-value{font-size:24px;font-weight:700;color:var(--text);line-height:1.1}
+.stat-sub{font-size:12px;color:var(--text2);margin-top:5px}
+.stat-icon{width:38px;height:38px;border-radius:var(--rs);display:flex;align-items:center;justify-content:center;font-size:18px}
+
+/* ─── AUTH LAYOUT ─── */
+#auth-screen{min-height:100vh;display:flex;align-items:stretch}
+.auth-left{width:42%;background:linear-gradient(160deg,#0F766E 0%,#0D9488 40%,#134E4A 100%);padding:48px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.auth-left::before{content:'';position:absolute;right:-80px;top:-80px;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,.06)}
+.auth-left::after{content:'';position:absolute;left:-60px;bottom:-60px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.04)}
+.auth-brand{display:flex;align-items:center;gap:10px;z-index:1}
+.auth-brand-icon{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
+.auth-brand-name{font-size:20px;font-weight:700;color:#fff}
+.auth-hero{z-index:1}
+.auth-hero-title{font-size:30px;font-weight:700;color:#fff;line-height:1.25;margin-bottom:14px}
+.auth-hero-desc{font-size:14px;color:rgba(255,255,255,.7);line-height:1.75}
+.auth-features{z-index:1}
+.auth-feature{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.auth-feature-icon{width:28px;height:28px;border-radius:6px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px}
+.auth-feature-text{font-size:13px;color:rgba(255,255,255,.8);line-height:1.5}
+.auth-right{flex:1;display:flex;align-items:center;justify-content:center;padding:40px}
+.auth-box{width:100%;max-width:420px}
+.auth-box-title{font-size:22px;font-weight:700;color:var(--text);margin-bottom:6px}
+.auth-box-sub{font-size:13px;color:var(--text2);margin-bottom:28px}
+.auth-toggle{display:flex;gap:0;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:3px;margin-bottom:24px}
+.auth-toggle-btn{flex:1;padding:7px;border:none;background:transparent;border-radius:var(--rs);font-size:13px;font-weight:500;color:var(--text2);transition:all .15s}
+.auth-toggle-btn.active{background:var(--surface);box-shadow:var(--shadow);color:var(--text);font-weight:600}
+.contact-toggle{display:flex;gap:8px;margin-bottom:4px}
+.contact-toggle-btn{flex:1;padding:6px;border:1.5px solid var(--border2);border-radius:var(--rs);background:transparent;font-size:12px;font-weight:600;color:var(--text2);display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s}
+.contact-toggle-btn.active{border-color:var(--primary);background:var(--primary-t);color:var(--primary)}
+.divider-text{display:flex;align-items:center;gap:10px;color:var(--text3);font-size:12px;margin:16px 0}
+.divider-text::before,.divider-text::after{content:'';flex:1;height:1px;background:var(--border)}
+.otp-inputs{display:flex;gap:8px;justify-content:center;margin:24px 0}
+.otp-input{width:48px;height:52px;text-align:center;font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;border:1.5px solid var(--border2);border-radius:var(--rs);outline:none;transition:border-color .15s;color:var(--text);background:var(--surface)}
+.otp-input:focus{border-color:var(--primary)}
+.otp-demo-banner{background:var(--warning-l);border:1px solid #FDE68A;border-radius:var(--rs);padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--warning)}
+.otp-demo-code{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;letter-spacing:.15em;color:var(--text);text-align:center;margin-top:4px}
+
+/* ─── APP SHELL ─── */
+#app-screen{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:var(--sidebar);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;position:relative;z-index:10}
+.sidebar-logo{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.sidebar-logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--primary),var(--primary-d));display:flex;align-items:center;justify-content:center}
+.sidebar-logo-name{font-size:15px;font-weight:700;color:var(--text)}
+.sidebar-nav{flex:1;padding:10px 10px;overflow-y:auto}
+.nav-section-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:10px 10px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:var(--rs);cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);transition:all .15s;margin-bottom:1px}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--primary-t);color:var(--primary);font-weight:600}
+.nav-item.admin-item.active{background:var(--admin-t);color:var(--admin)}
+.nav-item .nav-icon{width:20px;text-align:center;font-size:15px}
+.nav-item .nav-badge{margin-left:auto;font-size:10px;background:var(--danger);color:#fff;padding:1px 6px;border-radius:10px;font-weight:700}
+.sidebar-footer{padding:12px;border-top:1px solid var(--border)}
+.user-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--rs);cursor:pointer;transition:background .15s}
+.user-card:hover{background:var(--surface2)}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-d));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.user-name{font-size:13px;font-weight:600;color:var(--text)}
+.user-role{font-size:11px;color:var(--text3)}
+
+/* ─── TOPBAR ─── */
+.topbar{height:var(--topbar);border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;padding:0 24px;gap:12px;flex-shrink:0}
+.topbar-title{font-size:16px;font-weight:700;color:var(--text);flex:1}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+
+/* ─── MAIN CONTENT ─── */
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.page-content{flex:1;overflow-y:auto;padding:24px}
+.page-header{margin-bottom:20px}
+.page-title{font-size:20px;font-weight:700;color:var(--text)}
+.page-subtitle{font-size:13px;color:var(--text2);margin-top:3px}
+
+/* ─── GRIDS ─── */
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* ─── TABLE ─── */
+.table-wrap{overflow-x:auto;border-radius:var(--r)}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--surface2);padding:10px 14px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);text-align:left;border-bottom:1px solid var(--border)}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text2);font-size:13px}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--surface2)}
+.mono{font-family:'JetBrains Mono',monospace}
+.amount-in{color:var(--success);font-weight:600}
+.amount-out{color:var(--danger);font-weight:600}
+
+/* ─── SEARCH / FILTERS ─── */
+.filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.search-wrap{position:relative;flex:1;min-width:200px}
+.search-wrap input{padding-left:34px}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3)}
+
+/* ─── MODAL ─── */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--surface);border-radius:var(--r);box-shadow:0 20px 60px rgba(0,0,0,.15);width:100%;max-width:480px;max-height:90vh;overflow-y:auto}
+.modal-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:16px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--text3);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:4px}
+.modal-close:hover{background:var(--surface2);color:var(--text)}
+.modal-body{padding:22px}
+.modal-footer{padding:16px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+
+/* ─── TOASTS ─── */
+#toast-container{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:12px 16px;box-shadow:var(--shadow-md);font-size:13px;display:flex;align-items:center;gap:10px;min-width:280px;animation:slideIn .2s ease}
+.toast-success{border-left:3px solid var(--success)}
+.toast-error{border-left:3px solid var(--danger)}
+.toast-info{border-left:3px solid var(--info)}
+@keyframes slideIn{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ─── CHARTS ─── */
+.chart-wrap{position:relative;height:180px}
+.chart-labels{display:flex;justify-content:space-between;margin-top:6px}
+.chart-label{font-size:10px;color:var(--text3)}
+
+/* ─── ADMIN OVERRIDES ─── */
+.admin-mode .sidebar{border-color:rgba(124,58,237,.2)}
+.admin-mode .sidebar-logo-icon{background:linear-gradient(135deg,var(--admin),var(--admin-d))}
+.admin-mode .nav-item.active{background:var(--admin-t);color:var(--admin)}
+.admin-mode .topbar{border-color:rgba(124,58,237,.15);background:linear-gradient(90deg,#faf9ff,var(--surface))}
+.admin-badge{background:var(--admin);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.05em}
+.admin-stat-icon{background:var(--admin-l);color:var(--admin)}
+
+/* ─── TABS ─── */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:18px}
+.tab{padding:9px 16px;border:none;background:none;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.tab.active.admin{color:var(--admin);border-bottom-color:var(--admin)}
+
+/* ─── MISC ─── */
+.section-gap{height:16px}
+.flex{display:flex}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-2{gap:8px}.gap-3{gap:12px}
+.text-sm{font-size:12px}.text-xs{font-size:11px}.text-right{text-align:right}
+.text-muted{color:var(--text2)}.text-dim{color:var(--text3)}
+.font-bold{font-weight:700}.font-medium{font-weight:500}
+.w-full{width:100%}
+.mt-1{margin-top:4px}.mt-2{margin-top:8px}.mt-3{margin-top:12px}.mt-4{margin-top:16px}.mb-4{margin-bottom:16px}
+.empty-state{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-state-icon{font-size:40px;margin-bottom:12px}
+.empty-state-text{font-size:14px;color:var(--text2)}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.chip{display:inline-flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--text2)}
+.progress-bar{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;border-radius:3px;background:var(--primary);transition:width .4s ease}
+.wa-bubble{background:var(--surface);border:1px solid var(--border);border-radius:10px 10px 10px 2px;padding:10px 14px;font-size:13px;color:var(--text);max-width:80%;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.06);line-height:1.6}
+.wa-bubble.out{background:#DCF8C6;border-color:#C3E8B0;margin-left:auto;border-radius:10px 10px 2px 10px}
+.wa-time{font-size:10px;color:var(--text3);text-align:right;margin-top:3px}
+@media(max-width:768px){.auth-left{display:none}.grid-4{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:1fr}.grid-2{grid-template-columns:1fr}}
+
+/* ─── BOOKS OF ACCOUNTS ─── */
+.acct-type-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.06em;text-transform:uppercase}
+.at-asset{background:#E0F2FE;color:#0369A1}
+.at-liability{background:#FEF3C7;color:#92400E}
+.at-equity{background:#EDE9FE;color:#5B21B6}
+.at-income{background:#D1FAE5;color:#065F46}
+.at-expense{background:#FEE2E2;color:#991B1B}
+.code-badge{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;background:var(--surface2);border:1px solid var(--border);padding:2px 7px;border-radius:4px;color:var(--text2)}
+.t-account-wrap{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--border2);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.t-account-title{grid-column:1/-1;background:var(--text);color:#fff;padding:10px 16px;font-size:13px;font-weight:700;text-align:center;letter-spacing:.04em}
+.t-account-header{padding:8px 14px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px solid var(--border2)}
+.t-account-dr-h{color:var(--info);background:var(--info-l)}
+.t-account-cr-h{color:var(--danger);background:var(--danger-l);border-left:1.5px solid var(--border2);text-align:right}
+.t-account-body{padding:8px 14px;border-bottom:1px solid var(--border);font-size:12px;min-height:32px}
+.t-account-body-r{border-left:1.5px solid var(--border2);text-align:right}
+.t-account-total{padding:8px 14px;font-size:12px;font-weight:700;background:var(--surface2);border-top:1.5px solid var(--border2)}
+.t-account-total-r{border-left:1.5px solid var(--border2);text-align:right}
+.ledger-account-selector{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.ledger-acct-btn{padding:5px 12px;border:1.5px solid var(--border2);border-radius:20px;background:var(--surface);font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s;font-family:'JetBrains Mono',monospace}
+.ledger-acct-btn:hover{border-color:var(--primary);color:var(--primary)}
+.ledger-acct-btn.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.bs-section{margin-bottom:4px}
+.bs-row{display:flex;justify-content:space-between;padding:8px 16px;font-size:13px;border-bottom:1px solid var(--border)}
+.bs-row:last-child{border-bottom:none}
+.bs-row.total{font-weight:700;background:var(--surface2);border-top:1.5px solid var(--border2);border-bottom:1.5px solid var(--border2)}
+.bs-row.grand-total{font-weight:700;font-size:14px;background:var(--text);color:#fff;border-radius:0 0 var(--rs) var(--rs)}
+.bs-label{color:var(--text2)}.bs-label.indent{padding-left:16px;color:var(--text3)}
+.bs-amount{font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--text)}
+.bs-amount.pos{color:var(--success)}.bs-amount.neg{color:var(--danger)}
+.tb-row-asset td{background:rgba(3,105,161,.03)}
+.tb-row-liability td{background:rgba(146,64,14,.03)}
+.tb-row-equity td{background:rgba(91,33,182,.03)}
+.tb-row-income td{background:rgba(6,95,70,.03)}
+.tb-row-expense td{background:rgba(153,27,27,.03)}
+.tb-total td{font-weight:700;background:var(--surface2);border-top:1.5px solid var(--border2)!important}
+.je-debit{color:var(--info);font-weight:600}
+.je-credit{color:var(--danger);font-weight:600;padding-left:24px}
+.period-selector{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.books-nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:0}
+.books-nav-btn{padding:9px 14px;border:none;background:none;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.books-nav-btn:hover{color:var(--text)}
+.books-nav-btn.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.debit-col{color:var(--info);font-family:'JetBrains Mono',monospace;font-weight:500}
+.credit-col{color:var(--danger);font-family:'JetBrains Mono',monospace;font-weight:500}
+.balance-col{font-family:'JetBrains Mono',monospace;font-weight:600}
+.print-header{display:none}
+@media print{
+  .sidebar,.topbar,.books-nav,.btn,.filter-bar,.period-selector,.ledger-account-selector{display:none!important}
+  .print-header{display:block;text-align:center;margin-bottom:20px}
+  .print-header h2{font-size:18px;font-weight:700}
+  .print-header p{font-size:12px;color:#666;margin-top:4px}
+  body{background:#fff}
+  .card{box-shadow:none;border:1px solid #ccc}
+}
+</style>
+</head>
+<body>
+
+<div id="auth-screen" style="display:none"></div>
+<div id="app-screen" style="display:none"></div>
+<div id="modal-root"></div>
+<div id="toast-container"></div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   CONSTANTS & CONFIG
+═══════════════════════════════════════════════ */
+const CATS_INCOME = ['Sales / Revenue','Service Fees','Loan Received','Investment','Other Income'];
+const CATS_EXPENSE = ['Stock / Inventory','Rent','Salaries / Wages','Transport','Utilities','Marketing','Loan Repayment','Other Expense'];
+const CATEGORIES = [...CATS_INCOME, ...CATS_EXPENSE];
+const ADMIN_EMAIL = 'admin@bookkeeper.ug';
+
+/* ═══════════════════════════════════════════════
+   CHART OF ACCOUNTS
+═══════════════════════════════════════════════ */
+const COA = [
+  // ASSETS — normal balance: DEBIT
+  {code:'1010',name:'Cash / Bank',          type:'asset',    grp:'Assets',        normal:'debit',  desc:'Cash on hand and bank balances'},
+  {code:'1020',name:'Accounts Receivable',  type:'asset',    grp:'Assets',        normal:'debit',  desc:'Money owed to the business by customers'},
+  {code:'1030',name:'Inventory / Stock',    type:'asset',    grp:'Assets',        normal:'debit',  desc:'Goods purchased for resale'},
+  {code:'1040',name:'Prepaid Expenses',     type:'asset',    grp:'Assets',        normal:'debit',  desc:'Expenses paid in advance'},
+  // LIABILITIES — normal balance: CREDIT
+  {code:'2010',name:'Accounts Payable',     type:'liability',grp:'Liabilities',   normal:'credit', desc:'Amounts owed to suppliers'},
+  {code:'2020',name:'Loans Payable',        type:'liability',grp:'Liabilities',   normal:'credit', desc:'Short and long-term borrowings'},
+  {code:'2030',name:'Tax Payable',          type:'liability',grp:'Liabilities',   normal:'credit', desc:'Taxes owed to government'},
+  // EQUITY — normal balance: CREDIT
+  {code:'3010',name:"Owner's Capital",      type:'equity',   grp:'Equity',        normal:'credit', desc:"Owner's investment in the business"},
+  {code:'3020',name:'Retained Earnings',    type:'equity',   grp:'Equity',        normal:'credit', desc:'Accumulated profits not withdrawn'},
+  // INCOME — normal balance: CREDIT
+  {code:'4010',name:'Sales Revenue',        type:'income',   grp:'Income',        normal:'credit', desc:'Revenue from sale of goods'},
+  {code:'4020',name:'Service Fees',         type:'income',   grp:'Income',        normal:'credit', desc:'Revenue from services rendered'},
+  {code:'4030',name:'Other Income',         type:'income',   grp:'Income',        normal:'credit', desc:'Miscellaneous income'},
+  // EXPENSES — normal balance: DEBIT
+  {code:'5010',name:'Cost of Goods Sold',   type:'expense',  grp:'Expenses',      normal:'debit',  desc:'Direct cost of goods sold'},
+  {code:'5020',name:'Rent Expense',         type:'expense',  grp:'Expenses',      normal:'debit',  desc:'Office and shop rent payments'},
+  {code:'5030',name:'Salaries & Wages',     type:'expense',  grp:'Expenses',      normal:'debit',  desc:'Employee salaries and casual labour'},
+  {code:'5040',name:'Transport Expense',    type:'expense',  grp:'Expenses',      normal:'debit',  desc:'Delivery, fuel, and transport costs'},
+  {code:'5050',name:'Marketing Expense',    type:'expense',  grp:'Expenses',      normal:'debit',  desc:'Advertising and promotional costs'},
+  {code:'5060',name:'Utilities Expense',    type:'expense',  grp:'Expenses',      normal:'debit',  desc:'Electricity, water, and internet'},
+  {code:'5070',name:'Interest / Loan Cost', type:'expense',  grp:'Expenses',      normal:'debit',  desc:'Loan repayment cost component'},
+  {code:'5080',name:'Other Expenses',       type:'expense',  grp:'Expenses',      normal:'debit',  desc:'Miscellaneous business expenses'},
+];
+
+// Category → account code mapping for journal generation
+const CAT_TO_DR = { // When EXPENSE: which account is Debited
+  'Stock / Inventory':'1030', 'Rent':'5020', 'Salaries / Wages':'5030',
+  'Transport':'5040', 'Marketing':'5050', 'Utilities':'5060',
+  'Loan Repayment':'2020',  // reduces liability
+  'Other Expense':'5080',
+};
+const CAT_TO_CR = { // When INCOME: which account is Credited
+  'Sales / Revenue':'4010', 'Service Fees':'4020',
+  'Loan Received':'2020',   // increases liability
+  'Investment':'3010',       // increases equity
+  'Other Income':'4030',
+};
+
+function mapTxToJournalLines(t){
+  if(t.type==='income'){
+    const cr = CAT_TO_CR[t.category]||'4030';
+    return [
+      {account:'1010', dr:t.amount, cr:0},
+      {account:cr,     dr:0,        cr:t.amount},
+    ];
+  } else {
+    const dr = CAT_TO_DR[t.category]||'5080';
+    if(dr==='2020'){
+      // Loan repayment: DR Loans Payable, CR Cash
+      return [{account:'2020',dr:t.amount,cr:0},{account:'1010',dr:0,cr:t.amount}];
+    }
+    if(dr==='1030'){
+      // Stock purchase: DR Inventory + DR COGS, CR Cash (simplified: DR COGS directly)
+      return [{account:'5010',dr:t.amount,cr:0},{account:'1010',dr:0,cr:t.amount}];
+    }
+    return [{account:dr,dr:t.amount,cr:0},{account:'1010',dr:0,cr:t.amount}];
+  }
+}
+
+function buildJournalEntries(bizId, period='all'){
+  let tx = DB.getTx().filter(t=>t.bizId===bizId);
+  if(period!=='all') tx=tx.filter(t=>monthOf(t.date)===period);
+  return tx.sort((a,b)=>a.date.localeCompare(b.date)||a.created.localeCompare(b.created))
+    .map((t,i)=>({
+      id:t.id, ref:'JE-'+String(i+1).padStart(4,'0'), date:t.date,
+      description:t.description, category:t.category, type:t.type,
+      amount:t.amount, lines:mapTxToJournalLines(t), source:t.source||'web',
+    }));
+}
+
+function buildLedger(bizId, period='all'){
+  const entries = buildJournalEntries(bizId, period);
+  const ledger = {};
+  COA.forEach(a=>{ ledger[a.code]={...a, entries:[], totalDr:0, totalCr:0}; });
+  entries.forEach(e=>{
+    e.lines.forEach(l=>{
+      if(!ledger[l.account]) return;
+      ledger[l.account].entries.push({date:e.date,ref:e.ref,desc:e.description,dr:l.dr,cr:l.cr});
+      ledger[l.account].totalDr+=l.dr;
+      ledger[l.account].totalCr+=l.cr;
+    });
+  });
+  // Compute running balances
+  Object.values(ledger).forEach(acct=>{
+    let bal=0;
+    acct.entries.forEach(e=>{
+      bal += acct.normal==='debit' ? (e.dr-e.cr) : (e.cr-e.dr);
+      e.balance=bal;
+    });
+    acct.balance = acct.normal==='debit'
+      ? acct.totalDr - acct.totalCr
+      : acct.totalCr - acct.totalDr;
+  });
+  return ledger;
+}
+
+function buildTrialBalance(bizId, period='all'){
+  const ledger = buildLedger(bizId, period);
+  return COA
+    .map(a=>({...ledger[a.code]}))
+    .filter(a=>a.totalDr>0||a.totalCr>0);
+}
+
+function buildIncomeStatement(bizId, period='all'){
+  const ledger = buildLedger(bizId, period);
+  const incomeAccts  = COA.filter(a=>a.type==='income').map(a=>({...ledger[a.code]})).filter(a=>a.balance>0);
+  const expenseAccts = COA.filter(a=>a.type==='expense').map(a=>({...ledger[a.code]})).filter(a=>a.balance>0);
+  const totalIncome  = incomeAccts.reduce((s,a)=>s+a.balance,0);
+  const totalExpense = expenseAccts.reduce((s,a)=>s+a.balance,0);
+  return { incomeAccts, expenseAccts, totalIncome, totalExpense, netProfit: totalIncome-totalExpense };
+}
+
+function buildBalanceSheet(bizId){
+  const ledger = buildLedger(bizId);           // always all-time for BS
+  const is     = buildIncomeStatement(bizId);  // all-time net profit
+  const cash   = ledger['1010']?.balance||0;
+  const inventory = ledger['1030']?.balance||0;
+  const arBal  = ledger['1020']?.balance||0;
+  const prepaid= ledger['1040']?.balance||0;
+  const totalAssets = cash + inventory + arBal + prepaid;
+  const loansPayable = ledger['2020']?.balance||0;
+  const taxPayable   = ledger['2030']?.balance||0;
+  const apPayable    = ledger['2010']?.balance||0;
+  const totalLiabilities = loansPayable + taxPayable + apPayable;
+  const capital    = ledger['3010']?.balance||0;
+  const retained   = is.netProfit; // Simplified: all profits retained
+  const totalEquity = capital + retained;
+  return { cash, inventory, arBal, prepaid, totalAssets, loansPayable, taxPayable, apPayable, totalLiabilities, capital, retained, totalEquity, totalLandE: totalLiabilities+totalEquity };
+}
+
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+const S = {
+  view: 'auth',           // auth | app
+  authMode: 'login',      // login | register | otp
+  authContact: 'email',   // email | phone
+  section: 'dashboard',   // dashboard | transactions | reports | wa-sim | settings | admin-*
+  user: null,
+  business: null,
+  pendingReg: null,
+  pendingOTP: null,
+  txFilter: { type: 'all', cat: 'all', q: '' },
+  reportPeriod: now().slice(0,7),
+  reportTab: 'summary',
+  adminTab: 'overview',
+  adminTxFilter: { q: '', bizId: 'all' },
+  booksTab: 'chart-of-accounts',
+  booksAccount: null,
+  booksPeriod: 'all',
+  modal: null,
+  otpError: '',
+  loginError: '',
+  registerError: {},
+};
+
+/* ═══════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════ */
+function now(){ return new Date().toISOString(); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function today(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(d){ if(!d) return ''; const dt = new Date(d); return dt.toLocaleDateString('en-UG',{day:'numeric',month:'short',year:'numeric'}); }
+function fmtMoney(n){ return 'UGX ' + Number(n||0).toLocaleString(); }
+function fmtMoneyShort(n){ if(n>=1e6) return 'UGX '+(n/1e6).toFixed(1)+'M'; if(n>=1e3) return 'UGX '+(n/1e3).toFixed(0)+'K'; return 'UGX '+n; }
+function initials(name){ return (name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+function hashPwd(p){ let h=0; for(let i=0;i<p.length;i++) h=(h*31+p.charCodeAt(i))>>>0; return h.toString(16); }
+function isEmail(s){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
+function isPhone(s){ return /^\+?[0-9]{9,15}$/.test(s.replace(/\s/g,'')); }
+function randomBetween(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function daysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
+function monthOf(d){ return (d||'').slice(0,7); }
+function catType(cat){ return CATS_INCOME.includes(cat) ? 'income' : 'expense'; }
+function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ═══════════════════════════════════════════════
+   DATABASE LAYER (localStorage)
+═══════════════════════════════════════════════ */
+const DB = {
+  get(k){ try{ return JSON.parse(localStorage.getItem('bk_'+k)||'null'); } catch(e){ return null; } },
+  set(k,v){ localStorage.setItem('bk_'+k, JSON.stringify(v)); },
+  getUsers(){ return this.get('users')||[]; },
+  setUsers(u){ this.set('users',u); },
+  getBiz(){ return this.get('businesses')||[]; },
+  setBiz(b){ this.set('businesses',b); },
+  getTx(){ return this.get('transactions')||[]; },
+  setTx(t){ this.set('transactions',t); },
+  getSession(){ return this.get('session'); },
+  setSession(s){ this.set('session',s); },
+  clearSession(){ localStorage.removeItem('bk_session'); },
+  addUser(u){ const users=this.getUsers(); users.push(u); this.setUsers(users); },
+  addBiz(b){ const biz=this.getBiz(); biz.push(b); this.setBiz(biz); },
+  addTx(t){ const tx=this.getTx(); tx.push(t); this.setTx(tx); },
+  updateBiz(id,data){ const biz=this.getBiz(); const i=biz.findIndex(b=>b.id===id); if(i>=0){ biz[i]={...biz[i],...data}; this.setBiz(biz); } },
+  updateUser(id,data){ const users=this.getUsers(); const i=users.findIndex(u=>u.id===id); if(i>=0){ users[i]={...users[i],...data}; this.setUsers(users); } },
+  deleteTx(id){ this.setTx(this.getTx().filter(t=>t.id!==id)); },
+  updateTx(id,data){ const tx=this.getTx(); const i=tx.findIndex(t=>t.id===id); if(i>=0){ tx[i]={...tx[i],...data}; this.setTx(tx); } },
+};
+
+/* ═══════════════════════════════════════════════
+   SEED DATA
+═══════════════════════════════════════════════ */
+function seedData(){
+  if(DB.get('seeded')) return;
+  // Admin
+  DB.addUser({ id:'admin', name:'System Admin', email:ADMIN_EMAIL, phone:'+256700000000', role:'admin', bizId:null, pwd:hashPwd('Admin@123'), created:now(), verified:true });
+  // Demo businesses
+  const bizzes = [
+    { id:'biz1', name:'Kampala Grocers', ownerName:'John Mukasa',    email:'john@kampala.ug',    phone:'+256701111111', status:'active',  plan:'starter', created:daysAgo(90), currency:'UGX' },
+    { id:'biz2', name:'Nakawa Electronics', ownerName:'Sarah Namutebi', email:'sarah@nakawa.ug',   phone:'+256702222222', status:'active',  plan:'pro',     created:daysAgo(70), currency:'UGX' },
+    { id:'biz3', name:'Kawempe Fashion',  ownerName:'David Ssali',    email:'david@kawempe.ug',   phone:'+256703333333', status:'active',  plan:'starter', created:daysAgo(45), currency:'UGX' },
+    { id:'biz4', name:'Makerere Café',    ownerName:'Ruth Nambi',     email:'ruth@macafe.ug',     phone:'+256704444444', status:'pending', plan:'starter', created:daysAgo(10), currency:'UGX' },
+    { id:'biz5', name:'Ntinda Auto Parts',ownerName:'Peter Kiggundu', email:'peter@ntinda.ug',    phone:'+256705555555', status:'suspended',plan:'starter',created:daysAgo(60), currency:'UGX' },
+  ];
+  bizzes.forEach(b=>DB.addBiz(b));
+  // Users for each biz
+  const demoUsers = [
+    { id:'u1', name:'John Mukasa',    email:'john@kampala.ug',  phone:'+256701111111', role:'owner',      bizId:'biz1', pwd:hashPwd('Demo@123'), created:daysAgo(90), verified:true },
+    { id:'u2', name:'Sarah Namutebi', email:'sarah@nakawa.ug',  phone:'+256702222222', role:'owner',      bizId:'biz2', pwd:hashPwd('Demo@123'), created:daysAgo(70), verified:true },
+    { id:'u3', name:'David Ssali',    email:'david@kawempe.ug', phone:'+256703333333', role:'owner',      bizId:'biz3', pwd:hashPwd('Demo@123'), created:daysAgo(45), verified:true },
+    { id:'u4', name:'Ruth Nambi',     email:'ruth@macafe.ug',   phone:'+256704444444', role:'owner',      bizId:'biz4', pwd:hashPwd('Demo@123'), created:daysAgo(10), verified:true },
+    { id:'u5', name:'Peter Kiggundu', email:'peter@ntinda.ug',  phone:'+256705555555', role:'owner',      bizId:'biz5', pwd:hashPwd('Demo@123'), created:daysAgo(60), verified:true },
+    { id:'u6', name:'Grace Atim',     email:'grace@kampala.ug', phone:'+256706666666', role:'accountant', bizId:'biz1', pwd:hashPwd('Demo@123'), created:daysAgo(30), verified:true },
+  ];
+  demoUsers.forEach(u=>DB.addUser(u));
+  // Transactions
+  const txTemplates = [
+    ['biz1',['Sales / Revenue','Sales / Revenue','Sales / Revenue','Stock / Inventory','Rent','Salaries / Wages','Transport','Utilities']],
+    ['biz2',['Sales / Revenue','Service Fees','Sales / Revenue','Stock / Inventory','Rent','Salaries / Wages','Marketing','Other Expense']],
+    ['biz3',['Sales / Revenue','Sales / Revenue','Stock / Inventory','Rent','Transport','Marketing','Utilities','Other Expense']],
+    ['biz4',['Sales / Revenue','Service Fees','Stock / Inventory','Rent','Salaries / Wages']],
+    ['biz5',['Sales / Revenue','Service Fees','Stock / Inventory','Loan Repayment','Utilities']],
+  ];
+  const userMap = {'biz1':'u1','biz2':'u2','biz3':'u3','biz4':'u4','biz5':'u5'};
+  const descs = {
+    'Sales / Revenue':['Daily sales','Customer payment','Wholesale order','Retail sales','Walk-in customer'],
+    'Service Fees':['Consultation fee','Repair service','Installation','Maintenance contract'],
+    'Stock / Inventory':['Stock replenishment','Supplier payment','New inventory','Goods purchase'],
+    'Rent':['Monthly office rent','Warehouse rent','Shop rent'],
+    'Salaries / Wages':['Staff salaries','Casual labour','Security guard'],
+    'Transport':['Delivery transport','Fuel','Boda boda delivery'],
+    'Marketing':['Social media ads','Flyers printing','Radio advert'],
+    'Utilities':['UMEME electricity','NWSC water bill','Internet'],
+    'Loan Received':['Business loan','SACCO loan'],
+    'Loan Repayment':['Monthly loan repayment','Microfinance payment'],
+    'Other Expense':['Miscellaneous expense','Office supplies','Repairs'],
+    'Other Income':['Miscellaneous income'],
+  };
+  const amounts = {'Sales / Revenue':[15000,800000],'Service Fees':[20000,500000],'Stock / Inventory':[30000,600000],'Rent':[80000,300000],'Salaries / Wages':[100000,800000],'Transport':[5000,50000],'Marketing':[10000,150000],'Utilities':[15000,80000],'Loan Received':[200000,2000000],'Loan Repayment':[50000,300000],'Other Expense':[5000,100000],'Other Income':[10000,200000]};
+  txTemplates.forEach(([bizId,cats])=>{
+    const n = bizId==='biz4'?15:bizId==='biz5'?10:35;
+    for(let i=0;i<n;i++){
+      const cat = cats[i%cats.length];
+      const type = catType(cat);
+      const [mn,mx] = amounts[cat]||[10000,200000];
+      const amt = Math.round(randomBetween(mn,mx)/1000)*1000;
+      const desc = (descs[cat]||['Transaction'])[randomBetween(0,(descs[cat]||['Transaction']).length-1)];
+      DB.addTx({ id:uid(), bizId, userId:userMap[bizId], amount:amt, type, category:cat, description:desc, date:daysAgo(randomBetween(0,85)), created:now(), source:'web' });
+    }
+  });
+  DB.set('seeded',true);
+}
+
+/* ═══════════════════════════════════════════════
+   AUTH FUNCTIONS
+═══════════════════════════════════════════════ */
+function login(credential, pwd){
+  const users = DB.getUsers();
+  const user = users.find(u=>
+    (u.email&&u.email.toLowerCase()===credential.toLowerCase()) ||
+    (u.phone&&u.phone.replace(/\s/g,'')===credential.replace(/\s/g,''))
+  );
+  if(!user) return { err:'No account found with that email or phone number.' };
+  if(user.pwd !== hashPwd(pwd)) return { err:'Incorrect password. Please try again.' };
+  return { user };
+}
+
+function startSession(user){
+  const biz = user.bizId ? DB.getBiz().find(b=>b.id===user.bizId) : null;
+  S.user = user;
+  S.business = biz;
+  DB.setSession({ userId:user.id, bizId:user.bizId, role:user.role, expires:Date.now()+86400000*7 });
+  if(user.role==='admin') S.section='admin-overview';
+  else S.section='dashboard';
+  S.view='app';
+  render();
+}
+
+function logout(){
+  DB.clearSession();
+  S.user=null; S.business=null; S.view='auth'; S.authMode='login'; S.section='dashboard';
+  render();
+}
+
+function restoreSession(){
+  const sess = DB.getSession();
+  if(!sess||sess.expires<Date.now()) return false;
+  const user = DB.getUsers().find(u=>u.id===sess.userId);
+  if(!user) return false;
+  const biz = user.bizId ? DB.getBiz().find(b=>b.id===user.bizId) : null;
+  S.user=user; S.business=biz;
+  if(user.role==='admin') S.section='admin-overview';
+  S.view='app';
+  return true;
+}
+
+function sendOTP(contact){
+  const code = String(Math.floor(100000+Math.random()*900000));
+  S.pendingOTP = code;
+  return code;
+}
+
+function verifyOTP(inputCode){
+  return inputCode === S.pendingOTP;
+}
+
+function registerAccount(data){
+  // Check uniqueness
+  const users = DB.getUsers();
+  if(data.email && users.find(u=>u.email===data.email.toLowerCase())) return { err:'email','msg':'This email is already registered.' };
+  if(data.phone && users.find(u=>u.phone===data.phone)) return { err:'phone','msg':'This phone number is already registered.' };
+  const bizId = uid();
+  const userId = uid();
+  DB.addBiz({ id:bizId, name:data.bizName, ownerName:data.name, email:data.email||'', phone:data.phone||'', status:'active', plan:'starter', created:now(), currency:'UGX' });
+  DB.addUser({ id:userId, name:data.name, email:data.email||'', phone:data.phone||'', role:'owner', bizId, pwd:hashPwd(data.pwd), created:now(), verified:true });
+  return { bizId, userId };
+}
+
+/* ═══════════════════════════════════════════════
+   TRANSACTION FUNCTIONS
+═══════════════════════════════════════════════ */
+function getTxForBiz(bizId, filters={}){
+  let tx = DB.getTx().filter(t=>t.bizId===bizId);
+  if(filters.type&&filters.type!=='all') tx=tx.filter(t=>t.type===filters.type);
+  if(filters.cat&&filters.cat!=='all') tx=tx.filter(t=>t.category===filters.cat);
+  if(filters.q) { const q=filters.q.toLowerCase(); tx=tx.filter(t=>t.description.toLowerCase().includes(q)||t.category.toLowerCase().includes(q)); }
+  if(filters.month) tx=tx.filter(t=>monthOf(t.date)===filters.month);
+  return tx.sort((a,b)=>b.date.localeCompare(a.date)||b.created.localeCompare(a.created));
+}
+
+function calcSummary(txList){
+  const income = txList.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expense = txList.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  return { income, expense, profit:income-expense, count:txList.length };
+}
+
+function getMonthlyBreakdown(bizId){
+  const tx = DB.getTx().filter(t=>t.bizId===bizId);
+  const months = {};
+  tx.forEach(t=>{ const m=monthOf(t.date); if(!months[m]) months[m]={income:0,expense:0,count:0}; months[m].count++; if(t.type==='income') months[m].income+=t.amount; else months[m].expense+=t.amount; });
+  return Object.entries(months).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6).map(([m,v])=>({month:m,...v,profit:v.income-v.expense}));
+}
+
+function getLast7Days(bizId){
+  const result = [];
+  for(let i=6;i>=0;i--){
+    const d = daysAgo(i);
+    const tx = DB.getTx().filter(t=>t.bizId===bizId&&t.date===d);
+    const income = tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+    const expense = tx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+    result.push({ date:d, label:new Date(d).toLocaleDateString('en',{weekday:'short'}), income, expense });
+  }
+  return result;
+}
+
+function getCatBreakdown(bizId, type, month){
+  let tx = DB.getTx().filter(t=>t.bizId===bizId&&t.type===type);
+  if(month) tx=tx.filter(t=>monthOf(t.date)===month);
+  const cats = {};
+  tx.forEach(t=>{ cats[t.category]=(cats[t.category]||0)+t.amount; });
+  const total = Object.values(cats).reduce((s,v)=>s+v,0)||1;
+  return Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([name,amount])=>({name,amount,pct:Math.round(amount/total*100)}));
+}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+function toast(msg, type='info'){
+  const icons = {info:'ℹ️',success:'✅',error:'❌'};
+  const div = document.createElement('div');
+  div.className = `toast toast-${type==='error'?'error':type==='success'?'success':'info'}`;
+  div.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${escHtml(msg)}</span>`;
+  document.getElementById('toast-container').appendChild(div);
+  setTimeout(()=>div.remove(), 3400);
+}
+
+/* ═══════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════ */
+function showModal(html){
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `<div class="modal-overlay" id="modal-overlay">${html}</div>`;
+  root.querySelector('#modal-overlay').addEventListener('click',e=>{ if(e.target.id==='modal-overlay') closeModal(); });
+}
+function closeModal(){ document.getElementById('modal-root').innerHTML=''; }
+
+/* ═══════════════════════════════════════════════
+   SVG CHART
+═══════════════════════════════════════════════ */
+function barChart(data, colorIn, colorOut){
+  if(!data.length) return '<div class="empty-state"><div class="empty-state-icon">📊</div><div>No data yet</div></div>';
+  const maxVal = Math.max(...data.map(d=>Math.max(d.income||0,d.expense||0)),1);
+  const W=560,H=150,pad=30,barW=28,gap=4,step=(W-pad*2)/data.length;
+  let bars='',labels='';
+  data.forEach((d,i)=>{
+    const x = pad + i*step + step/2;
+    const inH = Math.round((d.income/maxVal)*(H-20));
+    const exH = Math.round((d.expense/maxVal)*(H-20));
+    bars += `<rect x="${x-barW-gap/2}" y="${H-inH}" width="${barW}" height="${inH}" rx="3" fill="${colorIn}" opacity=".85"/>`;
+    bars += `<rect x="${x+gap/2}" y="${H-exH}" width="${barW}" height="${exH}" rx="3" fill="${colorOut}" opacity=".85"/>`;
+    labels += `<text x="${x}" y="${H+14}" text-anchor="middle" font-size="10" fill="#94A3B8">${d.label||d.month?.slice(5)||''}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H+20}" width="100%" height="100%" style="overflow:visible">
+    <line x1="${pad}" y1="0" x2="${pad}" y2="${H}" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="${pad}" y1="${H}" x2="${W-pad}" y2="${H}" stroke="#E2E8F0" stroke-width="1"/>
+    ${bars}${labels}
+  </svg>`;
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER: AUTH SCREEN
+═══════════════════════════════════════════════ */
+function renderAuth(){
+  const el = document.getElementById('auth-screen');
+  el.style.display='flex';
+  document.getElementById('app-screen').style.display='none';
+  let rightContent = '';
+  if(S.authMode==='login') rightContent = renderLogin();
+  else if(S.authMode==='register') rightContent = renderRegister();
+  else if(S.authMode==='otp') rightContent = renderOTP();
+  el.innerHTML = `
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <div class="auth-brand-name">BookKeeper</div>
+    </div>
+    <div class="auth-hero">
+      <div class="auth-hero-title">Your business finances,<br>on WhatsApp.</div>
+      <div class="auth-hero-desc">Send a message to record a sale or expense. Get your books done automatically. No accounting degree required.</div>
+    </div>
+    <div class="auth-features">
+      <div class="auth-feature"><div class="auth-feature-icon">💬</div><div class="auth-feature-text">Record transactions by typing in WhatsApp — "Sold 50,000 today"</div></div>
+      <div class="auth-feature"><div class="auth-feature-icon">📊</div><div class="auth-feature-text">Auto-generated cashbook, P&L, and monthly summaries</div></div>
+      <div class="auth-feature"><div class="auth-feature-icon">🤖</div><div class="auth-feature-text">Smart categorisation and duplicate detection</div></div>
+      <div class="auth-feature"><div class="auth-feature-icon">🇺🇬</div><div class="auth-feature-text">Built for Ugandan small businesses — UGX native</div></div>
+    </div>
+  </div>
+  <div class="auth-right"><div class="auth-box">${rightContent}</div></div>`;
+  attachAuthEvents();
+}
+
+function renderLogin(){
+  return `
+  <div class="auth-box-title">Welcome back</div>
+  <div class="auth-box-sub">Sign in to your BookKeeper account</div>
+  <div id="login-error" class="form-error" style="margin-bottom:12px;${S.loginError?'':'display:none'}">${escHtml(S.loginError)}</div>
+  <div class="form-group">
+    <label class="form-label">Email or Phone</label>
+    <input class="form-input" id="l-cred" type="text" placeholder="email@example.com or +256..." value="">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Password</label>
+    <input class="form-input" id="l-pwd" type="password" placeholder="Enter your password">
+  </div>
+  <button class="btn btn-primary btn-lg btn-block" id="btn-login">Sign in</button>
+  <div class="divider-text">or</div>
+  <button class="btn btn-outline btn-block" id="btn-go-register">Create a new account</button>
+  <div style="margin-top:20px;padding:12px;background:#F0FFF4;border-radius:var(--rs);border:1px solid #BBF7D0;font-size:12px;color:#065F46">
+    <strong>Demo accounts:</strong><br>
+    👤 john@kampala.ug / Demo@123 (Business owner)<br>
+    🛡️ admin@bookkeeper.ug / Admin@123 (Admin)
+  </div>`;
+}
+
+function renderRegister(){
+  const e=S.registerError||{};
+  return `
+  <div class="auth-box-title">Create your account</div>
+  <div class="auth-box-sub">Get your business books sorted in minutes</div>
+  <div class="auth-toggle">
+    <button class="auth-toggle-btn ${S.authMode==='register'?'active':''}" id="btn-mode-login" onclick="">Sign In</button>
+    <button class="auth-toggle-btn active">Create Account</button>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Business name</label>
+    <input class="form-input" id="r-bizname" placeholder="e.g. Kampala Grocers" value="${escHtml(S.pendingReg?.bizName||'')}">
+    ${e.bizName?`<div class="form-error">${e.bizName}</div>`:''}
+  </div>
+  <div class="form-group">
+    <label class="form-label">Your name</label>
+    <input class="form-input" id="r-name" placeholder="Full name" value="${escHtml(S.pendingReg?.name||'')}">
+    ${e.name?`<div class="form-error">${e.name}</div>`:''}
+  </div>
+  <div class="form-group">
+    <label class="form-label">Sign up with</label>
+    <div class="contact-toggle">
+      <button class="contact-toggle-btn ${S.authContact==='email'?'active':''}" id="btn-contact-email">✉️ Gmail / Email</button>
+      <button class="contact-toggle-btn ${S.authContact==='phone'?'active':''}" id="btn-contact-phone">📱 Phone Number</button>
+    </div>
+    ${S.authContact==='email'
+      ? `<input class="form-input mt-2" id="r-contact" type="email" placeholder="your@gmail.com" value="${escHtml(S.pendingReg?.email||'')}">`
+      : `<input class="form-input mt-2" id="r-contact" type="tel" placeholder="+256 70 123 4567" value="${escHtml(S.pendingReg?.phone||'')}">`
+    }
+    ${e.contact?`<div class="form-error">${e.contact}</div>`:''}
+  </div>
+  <div class="form-group">
+    <label class="form-label">Password</label>
+    <input class="form-input" id="r-pwd" type="password" placeholder="Min. 6 characters">
+    ${e.pwd?`<div class="form-error">${e.pwd}</div>`:''}
+  </div>
+  <div class="form-group">
+    <label class="form-label">Confirm password</label>
+    <input class="form-input" id="r-pwd2" type="password" placeholder="Repeat password">
+    ${e.pwd2?`<div class="form-error">${e.pwd2}</div>`:''}
+  </div>
+  <button class="btn btn-primary btn-lg btn-block" id="btn-register">Continue — Verify Account</button>
+  <div class="divider-text">Already have an account?</div>
+  <button class="btn btn-outline btn-block" id="btn-go-login">Sign in instead</button>`;
+}
+
+function renderOTP(){
+  const contact = S.pendingReg ? (S.authContact==='email' ? S.pendingReg.email : S.pendingReg.phone) : '';
+  return `
+  <div class="auth-box-title">Verify your account</div>
+  <div class="auth-box-sub">We sent a 6-digit code to <strong>${escHtml(contact)}</strong></div>
+  <div class="otp-demo-banner">
+    🔧 <strong>Demo mode:</strong> In production this is sent via SMS/email. Your OTP is:
+    <div class="otp-demo-code">${S.pendingOTP||'------'}</div>
+  </div>
+  ${S.otpError?`<div class="form-error" style="margin-bottom:12px;text-align:center">${escHtml(S.otpError)}</div>`:''}
+  <div class="otp-inputs">
+    <input class="otp-input" id="otp0" maxlength="1" type="text" inputmode="numeric">
+    <input class="otp-input" id="otp1" maxlength="1" type="text" inputmode="numeric">
+    <input class="otp-input" id="otp2" maxlength="1" type="text" inputmode="numeric">
+    <input class="otp-input" id="otp3" maxlength="1" type="text" inputmode="numeric">
+    <input class="otp-input" id="otp4" maxlength="1" type="text" inputmode="numeric">
+    <input class="otp-input" id="otp5" maxlength="1" type="text" inputmode="numeric">
+  </div>
+  <button class="btn btn-primary btn-lg btn-block" id="btn-verify-otp">Verify & Create Account</button>
+  <div style="text-align:center;margin-top:14px">
+    <button class="btn btn-ghost" id="btn-back-register">← Change details</button>
+  </div>`;
+}
+
+function attachAuthEvents(){
+  const $ = id => document.getElementById(id);
+  // Login
+  if($('btn-login')) $('btn-login').onclick = () => {
+    const cred = $('l-cred').value.trim();
+    const pwd = $('l-pwd').value;
+    if(!cred||!pwd){ S.loginError='Please fill in all fields.'; renderAuth(); return; }
+    const res = login(cred,pwd);
+    if(res.err){ S.loginError=res.err; renderAuth(); return; }
+    S.loginError='';
+    startSession(res.user);
+  };
+  if($('l-pwd')) $('l-pwd').addEventListener('keydown', e=>{ if(e.key==='Enter') $('btn-login')?.click(); });
+  if($('btn-go-register')) $('btn-go-register').onclick = ()=>{ S.authMode='register'; renderAuth(); };
+  if($('btn-go-login')) $('btn-go-login').onclick = ()=>{ S.authMode='login'; renderAuth(); };
+  if($('btn-mode-login')) $('btn-mode-login').onclick = ()=>{ S.authMode='login'; renderAuth(); };
+  // Register contact toggle
+  if($('btn-contact-email')) $('btn-contact-email').onclick = ()=>{ S.authContact='email'; renderAuth(); };
+  if($('btn-contact-phone')) $('btn-contact-phone').onclick = ()=>{ S.authContact='phone'; renderAuth(); };
+  // Register submit
+  if($('btn-register')) $('btn-register').onclick = ()=>{
+    const bizName=$('r-bizname').value.trim(), name=$('r-name').value.trim();
+    const contact=$('r-contact').value.trim(), pwd=$('r-pwd').value, pwd2=$('r-pwd2').value;
+    const errs={};
+    if(!bizName) errs.bizName='Business name is required.';
+    if(!name) errs.name='Your name is required.';
+    if(!contact) errs.contact=S.authContact==='email'?'Email address is required.':'Phone number is required.';
+    else if(S.authContact==='email'&&!isEmail(contact)) errs.contact='Please enter a valid email address.';
+    else if(S.authContact==='phone'&&!isPhone(contact)) errs.contact='Please enter a valid phone number (e.g. +256701234567).';
+    if(!pwd||pwd.length<6) errs.pwd='Password must be at least 6 characters.';
+    if(pwd!==pwd2) errs.pwd2='Passwords do not match.';
+    if(Object.keys(errs).length){ S.registerError=errs; renderAuth(); return; }
+    // Check if contact exists
+    const existing = DB.getUsers();
+    if(S.authContact==='email' && existing.find(u=>u.email===contact.toLowerCase())) { S.registerError={contact:'This email is already registered.'}; renderAuth(); return; }
+    if(S.authContact==='phone' && existing.find(u=>u.phone===contact)) { S.registerError={contact:'This phone number is already registered.'}; renderAuth(); return; }
+    S.registerError={};
+    S.pendingReg = { bizName, name, email:S.authContact==='email'?contact.toLowerCase():'', phone:S.authContact==='phone'?contact:'', pwd };
+    const code = sendOTP(contact);
+    S.authMode='otp'; S.otpError='';
+    renderAuth();
+  };
+  // OTP inputs - auto advance
+  for(let i=0;i<6;i++){
+    const inp=$(`otp${i}`);
+    if(!inp) continue;
+    inp.addEventListener('input',e=>{ if(e.target.value.length===1&&i<5) $(`otp${i+1}`)?.focus(); });
+    inp.addEventListener('keydown',e=>{ if(e.key==='Backspace'&&!e.target.value&&i>0) $(`otp${i-1}`)?.focus(); });
+  }
+  if($('btn-verify-otp')) $('btn-verify-otp').onclick = ()=>{
+    const code = [0,1,2,3,4,5].map(i=>($(`otp${i}`)?.value||'')).join('');
+    if(code.length<6){ S.otpError='Please enter the 6-digit code.'; renderAuth(); return; }
+    if(!verifyOTP(code)){ S.otpError='Invalid code. Please try again.'; renderAuth(); return; }
+    const result = registerAccount(S.pendingReg);
+    if(result.err){ S.otpError=result.msg||'Registration failed.'; renderAuth(); return; }
+    const user = DB.getUsers().find(u=>u.id===result.userId);
+    toast('Account created successfully! Welcome to BookKeeper 🎉','success');
+    S.pendingReg=null; S.pendingOTP=null; S.registerError={};
+    startSession(user);
+  };
+  if($('btn-back-register')) $('btn-back-register').onclick = ()=>{ S.authMode='register'; S.otpError=''; renderAuth(); };
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER: APP SHELL
+═══════════════════════════════════════════════ */
+function renderApp(){
+  document.getElementById('auth-screen').style.display='none';
+  const appEl = document.getElementById('app-screen');
+  appEl.style.display='flex';
+  const isAdmin = S.user?.role==='admin' || S.section.startsWith('admin-');
+  if(isAdmin) appEl.classList.add('admin-mode'); else appEl.classList.remove('admin-mode');
+
+  const navItems = S.user?.role==='admin' ? adminNavItems() : userNavItems();
+  const topbarTitle = getSectionTitle();
+
+  appEl.innerHTML = `
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+      <span class="sidebar-logo-name">BookKeeper</span>
+    </div>
+    <nav class="sidebar-nav">${navItems}</nav>
+    <div class="sidebar-footer">
+      ${S.user?.role==='admin'?'<div style="margin-bottom:8px;padding:6px 10px"><span class="admin-badge">ADMIN PANEL</span></div>':''}
+      <div class="user-card" onclick="logout()">
+        <div class="user-avatar">${initials(S.user?.name)}</div>
+        <div>
+          <div class="user-name">${escHtml(S.user?.name||'User')}</div>
+          <div class="user-role">Sign out</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="main-area">
+    <div class="topbar">
+      <div class="topbar-title">${topbarTitle}</div>
+      <div class="topbar-actions">
+        ${S.user?.role!=='admin'?`<button class="btn btn-primary btn-sm" onclick="openAddTxModal()">+ Add Transaction</button>`:''}
+        ${S.user?.role==='admin'?`<span class="admin-badge">System Admin</span>`:''}
+      </div>
+    </div>
+    <div class="page-content" id="page-content">Loading…</div>
+  </div>`;
+
+  // Render section
+  renderSection();
+}
+
+function userNavItems(){
+  const items = [
+    {id:'dashboard',icon:'📊',label:'Dashboard'},
+    {id:'transactions',icon:'💸',label:'Transactions'},
+    {id:'reports',icon:'📈',label:'Reports'},
+    {id:'books',icon:'📚',label:'Books of Accounts'},
+    {id:'wa-sim',icon:'💬',label:'WhatsApp Simulator'},
+    {id:'settings',icon:'⚙️',label:'Settings'},
+  ];
+  let html = '';
+  items.forEach(item=>{
+    html+=`<div class="nav-item${S.section===item.id?' active':''}" onclick="navigate('${item.id}')">
+      <span class="nav-icon">${item.icon}</span>${escHtml(item.label)}
+    </div>`;
+  });
+  // Admin link if the user IS admin
+  if(S.user?.role==='admin'){
+    html+=`<div class="nav-section-label">System</div>
+    <div class="nav-item admin-item${S.section.startsWith('admin')?' active':''}" onclick="navigate('admin-overview')">
+      <span class="nav-icon">🛡️</span>Admin Panel
+    </div>`;
+  }
+  return html;
+}
+
+function adminNavItems(){
+  const items = [
+    {id:'admin-overview',icon:'🏠',label:'Overview'},
+    {id:'admin-businesses',icon:'🏢',label:'Businesses'},
+    {id:'admin-users',icon:'👥',label:'Users'},
+    {id:'admin-transactions',icon:'💳',label:'Transactions'},
+    {id:'admin-settings',icon:'⚙️',label:'Settings'},
+  ];
+  let html = `<div class="nav-section-label">Admin</div>`;
+  items.forEach(item=>{
+    html+=`<div class="nav-item admin-item${S.section===item.id?' active':''}" onclick="navigate('${item.id}')">
+      <span class="nav-icon">${item.icon}</span>${escHtml(item.label)}
+    </div>`;
+  });
+  html+=`<div class="nav-section-label">User View</div>
+  <div class="nav-item${S.section==='dashboard'?' active':''}" onclick="navigate('dashboard')">
+    <span class="nav-icon">📊</span>Dashboard
+  </div>`;
+  return html;
+}
+
+function getSectionTitle(){
+  const map = {
+    dashboard:'Dashboard',transactions:'Transactions',reports:'Reports',
+    books:'Books of Accounts',
+    'wa-sim':'WhatsApp Simulator',settings:'Settings',
+    'admin-overview':'Admin — Overview','admin-businesses':'Admin — Businesses',
+    'admin-users':'Admin — Users','admin-transactions':'Admin — Transactions',
+    'admin-settings':'Admin — Settings',
+  };
+  return map[S.section]||'BookKeeper';
+}
+
+function navigate(section){
+  S.section=section;
+  // Update active nav
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    const sec=el.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+    el.classList.toggle('active', sec===section);
+  });
+  // Update topbar title
+  const tt=document.querySelector('.topbar-title');
+  if(tt) tt.textContent=getSectionTitle();
+  // Update admin mode class
+  if(section.startsWith('admin-')) document.getElementById('app-screen').classList.add('admin-mode');
+  else document.getElementById('app-screen').classList.remove('admin-mode');
+  // Update add-tx button
+  const actEl = document.querySelector('.topbar-actions');
+  if(actEl) actEl.innerHTML = S.user?.role!=='admin'?`<button class="btn btn-primary btn-sm" onclick="openAddTxModal()">+ Add Transaction</button>`:`<span class="admin-badge">System Admin</span>`;
+  renderSection();
+}
+
+function renderSection(){
+  const el = document.getElementById('page-content');
+  if(!el) return;
+  const map = {
+    dashboard: renderDashboard,
+    transactions: renderTransactions,
+    reports: renderReports,
+    books: renderBooks,
+    'wa-sim': renderWASim,
+    settings: renderSettings,
+    'admin-overview': renderAdminOverview,
+    'admin-businesses': renderAdminBusinesses,
+    'admin-users': renderAdminUsers,
+    'admin-transactions': renderAdminTransactions,
+    'admin-settings': renderAdminSettings,
+  };
+  const fn = map[S.section];
+  el.innerHTML = fn ? fn() : `<div class="empty-state"><div class="empty-state-icon">🚧</div><div>Coming soon</div></div>`;
+  attachSectionEvents();
+}
+
+/* ═══════════════════════════════════════════════
+   SECTION: DASHBOARD
+═══════════════════════════════════════════════ */
+function renderDashboard(){
+  const bizId = S.business?.id;
+  if(!bizId) return `<div class="empty-state"><div>No business linked</div></div>`;
+  const thisMonth = S.reportPeriod;
+  const monthTx = getTxForBiz(bizId,{month:thisMonth});
+  const allTx = getTxForBiz(bizId);
+  const ms = calcSummary(monthTx);
+  const as = calcSummary(allTx);
+  const recent = allTx.slice(0,8);
+  const days7 = getLast7Days(bizId);
+  const biz = S.business;
+  return `
+  <div class="page-header">
+    <div class="page-title">Good ${getGreeting()}, ${escHtml(S.user?.name?.split(' ')[0]||'there')} 👋</div>
+    <div class="page-subtitle">${escHtml(biz?.name)} · ${new Date().toLocaleDateString('en-UG',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+  </div>
+  <div class="grid-4 mb-4">
+    <div class="stat-card">
+      <div class="flex justify-between items-center mb-4"><div class="stat-label">This Month — Income</div><div class="stat-icon" style="background:var(--success-l)">💰</div></div>
+      <div class="stat-value" style="color:var(--success)">${fmtMoneyShort(ms.income)}</div>
+      <div class="stat-sub">${ms.count} transactions</div>
+    </div>
+    <div class="stat-card">
+      <div class="flex justify-between items-center mb-4"><div class="stat-label">This Month — Expenses</div><div class="stat-icon" style="background:var(--danger-l)">💸</div></div>
+      <div class="stat-value" style="color:var(--danger)">${fmtMoneyShort(ms.expense)}</div>
+      <div class="stat-sub">${monthTx.filter(t=>t.type==='expense').length} payments</div>
+    </div>
+    <div class="stat-card">
+      <div class="flex justify-between items-center mb-4"><div class="stat-label">Net Profit</div><div class="stat-icon" style="background:var(--primary-l)">📈</div></div>
+      <div class="stat-value" style="color:${ms.profit>=0?'var(--success)':'var(--danger)'}">${fmtMoneyShort(Math.abs(ms.profit))}</div>
+      <div class="stat-sub">${ms.profit>=0?'Profit':'Loss'} this month</div>
+    </div>
+    <div class="stat-card">
+      <div class="flex justify-between items-center mb-4"><div class="stat-label">All-Time Entries</div><div class="stat-icon" style="background:var(--info-l)">📋</div></div>
+      <div class="stat-value">${as.count}</div>
+      <div class="stat-sub">${fmtMoneyShort(as.income)} total income</div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><div class="card-title">Last 7 Days</div>
+        <div class="flex gap-2">
+          <span class="chip" style="background:var(--success-l);color:var(--success);border:none">■ Income</span>
+          <span class="chip" style="background:var(--danger-l);color:var(--danger);border:none">■ Expense</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">${barChart(days7,'#059669','#DC2626')}</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><div class="card-title">Quick Add Transaction</div></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-select" id="q-type" onchange="updateQCats()">
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount (UGX)</label>
+          <input class="form-input" id="q-amount" type="number" placeholder="e.g. 50000" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-select" id="q-cat">${CATS_INCOME.map(c=>`<option>${c}</option>`).join('')}</select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input class="form-input" id="q-desc" placeholder="e.g. Daily sales">
+        </div>
+        <button class="btn btn-primary btn-block" onclick="quickAddTx()">Save Transaction</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Recent Transactions</div>
+      <button class="btn btn-ghost btn-sm" onclick="navigate('transactions')">View all →</button>
+    </div>
+    <div class="table-wrap">
+      ${recent.length ? `<table>
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Type</th></tr></thead>
+        <tbody>${recent.map(t=>`<tr>
+          <td class="mono text-sm">${fmtDate(t.date)}</td>
+          <td>${escHtml(t.description)}</td>
+          <td><span class="badge ${t.type==='income'?'badge-teal':'badge-gray'}">${escHtml(t.category)}</span></td>
+          <td class="mono ${t.type==='income'?'amount-in':'amount-out'}">${t.type==='income'?'+':'-'}${fmtMoney(t.amount)}</td>
+          <td><span class="badge ${t.type==='income'?'badge-green':'badge-red'}">${t.type}</span></td>
+        </tr>`).join('')}</tbody>
+      </table>` : `<div class="empty-state"><div class="empty-state-icon">📝</div><div class="empty-state-text">No transactions yet. Add your first one!</div></div>`}
+    </div>
+  </div>`;
+}
+
+function getGreeting(){ const h=new Date().getHours(); return h<12?'morning':h<17?'afternoon':'evening'; }
+
+/* ═══════════════════════════════════════════════
+   SECTION: TRANSACTIONS
+═══════════════════════════════════════════════ */
+function renderTransactions(){
+  const bizId = S.business?.id;
+  const tx = getTxForBiz(bizId, S.txFilter);
+  const allCats = [...new Set(DB.getTx().filter(t=>t.bizId===bizId).map(t=>t.category))];
+  return `
+  <div class="page-header"><div class="page-title">Transactions</div><div class="page-subtitle">${tx.length} record${tx.length!==1?'s':''} found</div></div>
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="form-input" id="tx-search" placeholder="Search description or category…" value="${escHtml(S.txFilter.q)}" oninput="updateTxFilter('q',this.value)">
+    </div>
+    <select class="form-select" style="width:130px" onchange="updateTxFilter('type',this.value)">
+      <option value="all" ${S.txFilter.type==='all'?'selected':''}>All types</option>
+      <option value="income" ${S.txFilter.type==='income'?'selected':''}>Income only</option>
+      <option value="expense" ${S.txFilter.type==='expense'?'selected':''}>Expenses only</option>
+    </select>
+    <select class="form-select" style="width:160px" onchange="updateTxFilter('cat',this.value)">
+      <option value="all" ${S.txFilter.cat==='all'?'selected':''}>All categories</option>
+      ${allCats.map(c=>`<option value="${escHtml(c)}" ${S.txFilter.cat===c?'selected':''}>${escHtml(c)}</option>`).join('')}
+    </select>
+    <button class="btn btn-outline btn-sm" onclick="clearTxFilter()">Clear</button>
+    <button class="btn btn-primary btn-sm" onclick="openAddTxModal()">+ Add</button>
+    <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇ CSV</button>
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      ${tx.length ? `<table>
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="text-right">Amount</th><th>Type</th><th>Source</th><th></th></tr></thead>
+        <tbody>${tx.map(t=>`<tr>
+          <td class="mono text-sm">${fmtDate(t.date)}</td>
+          <td style="max-width:200px">${escHtml(t.description)}</td>
+          <td><span class="badge ${t.type==='income'?'badge-teal':'badge-gray'}">${escHtml(t.category)}</span></td>
+          <td class="mono text-right ${t.type==='income'?'amount-in':'amount-out'}">${t.type==='income'?'+':'-'}${fmtMoney(t.amount)}</td>
+          <td><span class="badge ${t.type==='income'?'badge-green':'badge-red'}">${t.type}</span></td>
+          <td><span class="chip text-xs">${t.source||'web'}</span></td>
+          <td>
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="openEditTxModal('${t.id}')" title="Edit">✏️</button>
+            <button class="btn btn-ghost btn-icon btn-sm" onclick="deleteTx('${t.id}')" title="Delete">🗑️</button>
+          </td>
+        </tr>`).join('')}</tbody>
+      </table>` : `<div class="empty-state"><div class="empty-state-icon">💸</div><div class="empty-state-text">No transactions match your filters.</div></div>`}
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════
+   SECTION: REPORTS
+═══════════════════════════════════════════════ */
+function renderReports(){
+  const bizId = S.business?.id;
+  const months = getAvailableMonths(bizId);
+  return `
+  <div class="page-header"><div class="page-title">Reports</div>
+    <div class="flex gap-2 items-center mt-2">
+      <select class="form-select" style="width:160px" onchange="S.reportPeriod=this.value;renderSection()">
+        ${months.map(m=>`<option value="${m}" ${S.reportPeriod===m?'selected':''}>${formatMonth(m)}</option>`).join('')}
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab ${S.reportTab==='summary'?'active':''}" onclick="S.reportTab='summary';renderSection()">P&L Summary</button>
+    <button class="tab ${S.reportTab==='cashbook'?'active':''}" onclick="S.reportTab='cashbook';renderSection()">Cashbook</button>
+    <button class="tab ${S.reportTab==='monthly'?'active':''}" onclick="S.reportTab='monthly';renderSection()">Monthly Trend</button>
+    <button class="tab ${S.reportTab==='categories'?'active':''}" onclick="S.reportTab='categories';renderSection()">By Category</button>
+  </div>
+  ${S.reportTab==='summary'?renderPL(bizId):S.reportTab==='cashbook'?renderCashbook(bizId):S.reportTab==='monthly'?renderMonthlyTrend(bizId):renderCategoryReport(bizId)}`;
+}
+
+function getAvailableMonths(bizId){
+  const tx = DB.getTx().filter(t=>t.bizId===bizId);
+  const months = [...new Set(tx.map(t=>monthOf(t.date)))].sort((a,b)=>b.localeCompare(a));
+  const cur = now().slice(0,7);
+  if(!months.includes(cur)) months.unshift(cur);
+  return months.slice(0,12);
+}
+function formatMonth(m){ return new Date(m+'-01').toLocaleDateString('en',{month:'long',year:'numeric'}); }
+
+function renderPL(bizId){
+  const tx = getTxForBiz(bizId,{month:S.reportPeriod});
+  const s = calcSummary(tx);
+  const prevMonth = getPrevMonth(S.reportPeriod);
+  const prevTx = getTxForBiz(bizId,{month:prevMonth});
+  const ps = calcSummary(prevTx);
+  const diff = (a,b)=>b>0?Math.round((a-b)/b*100):0;
+  return `
+  <div class="grid-3" style="margin-bottom:16px">
+    <div class="stat-card"><div class="stat-label">Total Income</div><div class="stat-value" style="color:var(--success)">${fmtMoney(s.income)}</div><div class="stat-sub">${diffBadge(diff(s.income,ps.income))}</div></div>
+    <div class="stat-card"><div class="stat-label">Total Expenses</div><div class="stat-value" style="color:var(--danger)">${fmtMoney(s.expense)}</div><div class="stat-sub">${diffBadge(diff(s.expense,ps.expense),true)}</div></div>
+    <div class="stat-card"><div class="stat-label">Net Profit / Loss</div><div class="stat-value" style="color:${s.profit>=0?'var(--success)':'var(--danger)'}">${fmtMoney(Math.abs(s.profit))}</div><div class="stat-sub">${s.profit>=0?'<span class="badge badge-green">Profit</span>':'<span class="badge badge-red">Loss</span>'}</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Income breakdown</div></div>
+      <div class="table-wrap"><table><thead><tr><th>Category</th><th class="text-right">Amount</th></tr></thead>
+        <tbody>${CATS_INCOME.map(cat=>{ const amt=tx.filter(t=>t.category===cat).reduce((s,t)=>s+t.amount,0); return amt?`<tr><td>${escHtml(cat)}</td><td class="mono amount-in text-right">${fmtMoney(amt)}</td></tr>`:''; }).join('')||'<tr><td colspan="2" style="text-align:center;color:var(--text3)">No income recorded</td></tr>'}
+        </tbody></table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Expense breakdown</div></div>
+      <div class="table-wrap"><table><thead><tr><th>Category</th><th class="text-right">Amount</th></tr></thead>
+        <tbody>${CATS_EXPENSE.map(cat=>{ const amt=tx.filter(t=>t.category===cat).reduce((s,t)=>s+t.amount,0); return amt?`<tr><td>${escHtml(cat)}</td><td class="mono amount-out text-right">${fmtMoney(amt)}</td></tr>`:''; }).join('')||'<tr><td colspan="2" style="text-align:center;color:var(--text3)">No expenses recorded</td></tr>'}
+        </tbody></table>
+      </div>
+    </div>
+  </div>`;
+}
+
+function getPrevMonth(m){ const d=new Date(m+'-01'); d.setMonth(d.getMonth()-1); return d.toISOString().slice(0,7); }
+function diffBadge(pct,inverse=false){ if(pct===0) return '<span style="color:var(--text3)">No change</span>'; const good=(pct>0&&!inverse)||(pct<0&&inverse); return `<span class="badge ${good?'badge-green':'badge-red'}">${pct>0?'▲':'▼'} ${Math.abs(pct)}% vs last month</span>`; }
+
+function renderCashbook(bizId){
+  const tx = getTxForBiz(bizId,{month:S.reportPeriod});
+  let running=0;
+  const rows = [...tx].reverse().map(t=>{ running+=t.type==='income'?t.amount:-t.amount; return {...t,balance:running}; }).reverse();
+  return `<div class="card"><div class="card-header"><div class="card-title">Cashbook — ${formatMonth(S.reportPeriod)}</div><div class="text-sm text-muted">${tx.length} entries</div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="text-right">Debit (In)</th><th class="text-right">Credit (Out)</th><th class="text-right">Balance</th></tr></thead>
+      <tbody>${rows.length?rows.map(t=>`<tr>
+        <td class="mono text-sm">${fmtDate(t.date)}</td>
+        <td>${escHtml(t.description)}</td>
+        <td><span class="badge ${t.type==='income'?'badge-teal':'badge-gray'} text-xs">${escHtml(t.category)}</span></td>
+        <td class="mono text-right amount-in">${t.type==='income'?fmtMoney(t.amount):'—'}</td>
+        <td class="mono text-right amount-out">${t.type==='expense'?fmtMoney(t.amount):'—'}</td>
+        <td class="mono text-right font-bold" style="color:${t.balance>=0?'var(--success)':'var(--danger)'}">${fmtMoney(t.balance)}</td>
+      </tr>`).join(''):`<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text3)">No transactions for this period</td></tr>`}
+      </tbody>
+    </table></div>
+  </div>`;
+}
+
+function renderMonthlyTrend(bizId){
+  const months = getMonthlyBreakdown(bizId);
+  return `
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-header"><div class="card-title">6-Month Income vs Expenses</div></div>
+    <div class="card-body"><div class="chart-wrap">${barChart([...months].reverse(),'#059669','#DC2626')}</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Monthly Summary</div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Month</th><th class="text-right">Income</th><th class="text-right">Expenses</th><th class="text-right">Profit / Loss</th><th class="text-right">Entries</th></tr></thead>
+      <tbody>${months.map(m=>`<tr>
+        <td class="font-medium">${formatMonth(m.month)}</td>
+        <td class="mono text-right amount-in">${fmtMoney(m.income)}</td>
+        <td class="mono text-right amount-out">${fmtMoney(m.expense)}</td>
+        <td class="mono text-right font-bold" style="color:${m.profit>=0?'var(--success)':'var(--danger)'}">${m.profit>=0?'+':''}${fmtMoney(m.profit)}</td>
+        <td class="text-right text-muted">${m.count}</td>
+      </tr>`).join('')}
+      </tbody>
+    </table></div>
+  </div>`;
+}
+
+function renderCategoryReport(bizId){
+  const txMonth = getTxForBiz(bizId,{month:S.reportPeriod});
+  const incCats = getCatBreakdown(bizId,'income',S.reportPeriod);
+  const expCats = getCatBreakdown(bizId,'expense',S.reportPeriod);
+  const renderCatList = (cats) => cats.length?cats.map(c=>`
+    <div style="margin-bottom:12px">
+      <div class="flex justify-between text-sm"><span>${escHtml(c.name)}</span><span class="font-medium">${fmtMoney(c.amount)} <span class="text-dim">(${c.pct}%)</span></span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${c.pct}%"></div></div>
+    </div>`).join(''):`<div class="text-dim text-sm">No data</div>`;
+  return `<div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Income by Category</div></div>
+      <div class="card-body">${renderCatList(incCats)}</div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Expenses by Category</div></div>
+      <div class="card-body" style="--primary:var(--danger)">${renderCatList(expCats)}</div>
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════
+   SECTION: WHATSAPP SIMULATOR
+═══════════════════════════════════════════════ */
+function renderWASim(){
+  return `
+  <div class="page-header"><div class="page-title">WhatsApp Simulator</div><div class="page-subtitle">Test how your business would interact with BookKeeper via WhatsApp</div></div>
+  <div class="grid-2" style="align-items:start">
+    <div>
+      <div style="background:#E5DDD5;border-radius:12px;overflow:hidden;border:1px solid var(--border)">
+        <div style="background:#075E54;padding:12px 16px;display:flex;align-items:center;gap:10px">
+          <div style="width:34px;height:34px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff">B</div>
+          <div><div style="font-size:14px;font-weight:600;color:#fff">BookKeeper AI</div><div style="font-size:11px;color:rgba(255,255,255,.6)">online</div></div>
+        </div>
+        <div id="wa-chat" style="padding:16px;min-height:320px;max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+          <div class="wa-bubble">👋 Hello! Send me a transaction in plain English and I'll record it for you.</div>
+          <div class="wa-bubble" style="font-size:12px;color:var(--text2)">Examples:<br>• "Sold 50,000 today"<br>• "Paid rent 200,000"<br>• "Bought stock 80,000"<br>• Type <strong>summary</strong> or <strong>balance</strong></div>
+        </div>
+        <div style="padding:10px;background:#F0F0F0;display:flex;gap:8px">
+          <input class="form-input" id="wa-input" placeholder="Type a message…" style="flex:1" onkeydown="if(event.key==='Enter')sendWAMessage()">
+          <button class="btn btn-success" onclick="sendWAMessage()" style="padding:9px 14px">Send</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">How it works</div></div>
+      <div class="card-body">
+        <div style="margin-bottom:14px"><div class="text-sm font-bold" style="margin-bottom:6px">Recording transactions</div>
+          ${['"Sold 50,000 today"','"Received 120,000 from client"','"Paid rent 200,000"','"Bought stock 80,000"','"Salary 300,000 for staff"','"Transport 15,000"'].map(ex=>`<div class="chip text-xs" style="margin:3px 3px 0 0;display:inline-flex">${ex}</div>`).join('')}
+        </div>
+        <div><div class="text-sm font-bold" style="margin-bottom:6px">Query commands</div>
+          ${['"summary"','"balance"','"today"','"report"','"cashbook"'].map(ex=>`<div class="chip text-xs" style="margin:3px 3px 0 0;display:inline-flex">${ex}</div>`).join('')}
+        </div>
+        <div class="divider"></div>
+        <div class="text-sm font-bold mb-4" style="margin-bottom:8px">Parser rules</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.8">
+          Amount: extracts first number found<br>
+          Income: sold, received, income, sale, earned<br>
+          Expense: paid, bought, expense, cost, purchased<br>
+          Category: matched by keyword from message
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function waParseMessage(text){
+  const t = text.toLowerCase().trim();
+  // Commands
+  if(['summary','report','pl'].some(k=>t===k||t.startsWith(k))) return {cmd:'summary'};
+  if(['balance','cash','cashbook','today'].some(k=>t===k||t.startsWith(k))) return {cmd:'balance'};
+  // Parse amount
+  const amtMatch = t.replace(/,/g,'').match(/(\d+(?:\.\d{1,2})?)/);
+  if(!amtMatch) return {err:'Could not find an amount in your message. Try: "Sold 50,000" or "Paid rent 100,000"'};
+  const amount = parseFloat(amtMatch[1]);
+  if(amount<=0) return {err:'Amount must be greater than 0.'};
+  // Determine type
+  let type='unknown', category='Other Expense';
+  const incomeKW=['sold','sale','received','income','earned','got','collected','receive'];
+  const expenseKW=['paid','bought','expense','cost','purchase','spend','spent','payment'];
+  if(incomeKW.some(k=>t.includes(k))) type='income';
+  else if(expenseKW.some(k=>t.includes(k))) type='expense';
+  else return {err:'I could not tell if this is income or expense. Try: "Sold 50,000" or "Paid rent 100,000"'};
+  // Determine category
+  const catMap = {
+    'Sales / Revenue':['sold','sale','sales','received from customer','daily sales'],
+    'Service Fees':['service','consultation','fee','repair','installation'],
+    'Loan Received':['loan','borrow','credit'],
+    'Stock / Inventory':['stock','inventory','goods','merchandise','supplier'],
+    'Rent':['rent','lease','premises'],
+    'Salaries / Wages':['salary','salaries','wage','wages','staff pay','payroll'],
+    'Transport':['transport','fuel','boda','delivery','vehicle'],
+    'Marketing':['marketing','advert','promotion','facebook','radio'],
+    'Utilities':['electricity','umeme','water','nwsc','internet','wifi'],
+    'Other Income':['income','earning'],
+    'Other Expense':['miscellaneous','misc','expense'],
+  };
+  for(const [cat,kws] of Object.entries(catMap)){
+    if(kws.some(k=>t.includes(k))){ category=cat; break; }
+  }
+  if(type==='income' && category==='Other Expense') category='Sales / Revenue';
+  const desc = text.length<80?text:'Transaction via WhatsApp';
+  return { type, amount, category, description:desc };
+}
+
+function sendWAMessage(){
+  const inp = document.getElementById('wa-input');
+  const chat = document.getElementById('wa-chat');
+  if(!inp||!chat) return;
+  const msg = inp.value.trim();
+  if(!msg) return;
+  inp.value='';
+  // Add user bubble
+  const ub = document.createElement('div');
+  ub.className='wa-bubble out';
+  ub.innerHTML=`${escHtml(msg)}<div class="wa-time">${new Date().toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit'})}</div>`;
+  chat.appendChild(ub);
+  chat.scrollTop=chat.scrollHeight;
+  // Parse and respond
+  setTimeout(()=>{
+    const parsed = waParseMessage(msg);
+    const bb = document.createElement('div');
+    bb.className='wa-bubble';
+    if(parsed.err){
+      bb.innerHTML=`❌ ${escHtml(parsed.err)}`;
+    } else if(parsed.cmd==='summary'){
+      const bizId=S.business?.id;
+      const tx=getTxForBiz(bizId,{month:S.reportPeriod});
+      const s=calcSummary(tx);
+      bb.innerHTML=`📊 <strong>${formatMonth(S.reportPeriod)} Summary</strong><br>Income: ${fmtMoney(s.income)}<br>Expenses: ${fmtMoney(s.expense)}<br><strong>Net: ${fmtMoney(s.profit)}</strong>`;
+    } else if(parsed.cmd==='balance'){
+      const bizId=S.business?.id;
+      const tx=getTxForBiz(bizId,{month:today().slice(0,7)});
+      const s=calcSummary(tx);
+      bb.innerHTML=`💰 <strong>Cash position — ${formatMonth(today().slice(0,7))}</strong><br>Income: ${fmtMoney(s.income)}<br>Expenses: ${fmtMoney(s.expense)}<br><strong>Balance: ${fmtMoney(s.profit)}</strong>`;
+    } else {
+      // Save transaction
+      const tx = { id:uid(), bizId:S.business?.id, userId:S.user?.id, amount:parsed.amount, type:parsed.type, category:parsed.category, description:parsed.description, date:today(), created:now(), source:'whatsapp' };
+      DB.addTx(tx);
+      const totalToday = DB.getTx().filter(t=>t.bizId===S.business?.id&&t.date===today()&&t.type===parsed.type).reduce((s,t)=>s+t.amount,0);
+      bb.innerHTML=`✅ <strong>${parsed.type==='income'?'Income':'Expense'} saved</strong><br>Amount: ${fmtMoney(parsed.amount)}<br>Category: ${escHtml(parsed.category)}<br>Today's ${parsed.type}: ${fmtMoney(totalToday)}`;
+      toast(`Transaction recorded: ${fmtMoney(parsed.amount)}`,'success');
+    }
+    bb.innerHTML+=`<div class="wa-time">${new Date().toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit'})}</div>`;
+    chat.appendChild(bb);
+    chat.scrollTop=chat.scrollHeight;
+  },600);
+}
+
+/* ═══════════════════════════════════════════════
+   SECTION: SETTINGS
+═══════════════════════════════════════════════ */
+function renderSettings(){
+  const u=S.user, b=S.business;
+  return `
+  <div class="page-header"><div class="page-title">Settings</div></div>
+  <div class="grid-2" style="align-items:start">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">Business Profile</div></div>
+        <div class="card-body">
+          <div class="form-group"><label class="form-label">Business name</label><input class="form-input" id="s-bizname" value="${escHtml(b?.name||'')}"></div>
+          <div class="form-group"><label class="form-label">Currency</label><select class="form-select" id="s-currency"><option value="UGX" selected>UGX — Ugandan Shilling</option><option value="KES">KES — Kenyan Shilling</option><option value="USD">USD — US Dollar</option></select></div>
+          <div class="form-group"><label class="form-label">Plan</label><div class="flex gap-2 items-center"><span class="badge badge-teal">${b?.plan||'starter'}</span><span class="text-sm text-muted">— Free tier</span></div></div>
+          <button class="btn btn-primary" onclick="saveBizSettings()">Save Business Info</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Notifications</div></div>
+        <div class="card-body" style="font-size:13px">
+          <div class="flex justify-between items-center" style="padding:10px 0;border-bottom:1px solid var(--border)">
+            <div><div class="font-medium">Daily summary at 8pm</div><div class="text-muted text-xs">Automatic WhatsApp digest</div></div>
+            <div style="width:40px;height:22px;background:var(--primary);border-radius:11px;cursor:pointer;position:relative" onclick="this.style.background=this.style.background===''?'var(--primary)':'var(--border2)'">
+              <div style="width:16px;height:16px;background:#fff;border-radius:50%;position:absolute;top:3px;right:3px;transition:.2s"></div>
+            </div>
+          </div>
+          <div class="flex justify-between items-center" style="padding:10px 0">
+            <div><div class="font-medium">Weekly report on Monday</div><div class="text-muted text-xs">7-day summary every week</div></div>
+            <div style="width:40px;height:22px;background:var(--border2);border-radius:11px;cursor:pointer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">Your Profile</div></div>
+        <div class="card-body">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+            <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-d));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff">${initials(u?.name)}</div>
+            <div><div class="font-bold">${escHtml(u?.name||'')}</div><div class="text-muted text-sm">${escHtml(u?.email||u?.phone||'')}</div><span class="badge badge-teal text-xs">${u?.role||'owner'}</span></div>
+          </div>
+          <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="s-uname" value="${escHtml(u?.name||'')}"></div>
+          <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="s-email" value="${escHtml(u?.email||'')}"></div>
+          <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="s-phone" value="${escHtml(u?.phone||'')}"></div>
+          <button class="btn btn-primary" onclick="saveUserSettings()">Save Profile</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Change Password</div></div>
+        <div class="card-body">
+          <div class="form-group"><label class="form-label">Current password</label><input class="form-input" id="s-cpwd" type="password"></div>
+          <div class="form-group"><label class="form-label">New password</label><input class="form-input" id="s-npwd" type="password"></div>
+          <div class="form-group"><label class="form-label">Confirm new password</label><input class="form-input" id="s-npwd2" type="password"></div>
+          <button class="btn btn-outline" onclick="changePassword()">Update Password</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════
+   ADMIN SECTIONS
+═══════════════════════════════════════════════ */
+function renderAdminOverview(){
+  const biz = DB.getBiz(); const users = DB.getUsers().filter(u=>u.role!=='admin'); const tx = DB.getTx();
+  const totalIncome = tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const totalExpense = tx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const active = biz.filter(b=>b.status==='active').length;
+  const pending = biz.filter(b=>b.status==='pending').length;
+  const recentTx = [...tx].sort((a,b)=>b.created.localeCompare(a.created)).slice(0,10);
+  const recentBiz = [...biz].sort((a,b)=>b.created.localeCompare(a.created)).slice(0,5);
+  return `
+  <div class="page-header"><div class="page-title">System Overview</div><div class="page-subtitle">All businesses, users, and transactions across the platform</div></div>
+  <div class="grid-4 mb-4">
+    <div class="stat-card"><div class="flex justify-between items-center mb-4"><div class="stat-label">Total Businesses</div><div class="stat-icon admin-stat-icon">🏢</div></div><div class="stat-value">${biz.length}</div><div class="stat-sub">${active} active · ${pending} pending</div></div>
+    <div class="stat-card"><div class="flex justify-between items-center mb-4"><div class="stat-label">Total Users</div><div class="stat-icon admin-stat-icon">👥</div></div><div class="stat-value">${users.length}</div><div class="stat-sub">Across all businesses</div></div>
+    <div class="stat-card"><div class="flex justify-between items-center mb-4"><div class="stat-label">Total Transactions</div><div class="stat-icon admin-stat-icon">💳</div></div><div class="stat-value">${tx.length}</div><div class="stat-sub">Platform-wide</div></div>
+    <div class="stat-card"><div class="flex justify-between items-center mb-4"><div class="stat-label">Platform Revenue</div><div class="stat-icon admin-stat-icon">💰</div></div><div class="stat-value" style="font-size:18px">${fmtMoneyShort(totalIncome)}</div><div class="stat-sub">Tracked by all businesses</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Recently Registered Businesses</div><button class="btn btn-ghost btn-sm" onclick="navigate('admin-businesses')">View all →</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Business</th><th>Status</th><th>Joined</th></tr></thead>
+        <tbody>${recentBiz.map(b=>`<tr>
+          <td><div class="font-medium">${escHtml(b.name)}</div><div class="text-xs text-muted">${escHtml(b.ownerName)}</div></td>
+          <td><span class="badge ${statusBadge(b.status)}">${b.status}</span></td>
+          <td class="text-sm text-muted">${fmtDate(b.created)}</td>
+        </tr>`).join('')}
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Recent Transactions (All Businesses)</div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Business</th><th>Description</th><th class="text-right">Amount</th></tr></thead>
+        <tbody>${recentTx.map(t=>{ const b=DB.getBiz().find(b=>b.id===t.bizId); return `<tr>
+          <td class="text-xs text-muted">${escHtml(b?.name||'Unknown')}</td>
+          <td class="text-sm">${escHtml(t.description)}</td>
+          <td class="mono text-right text-sm ${t.type==='income'?'amount-in':'amount-out'}">${t.type==='income'?'+':'-'}${fmtMoneyShort(t.amount)}</td>
+        </tr>`; }).join('')}
+        </tbody>
+      </table></div>
+    </div>
+  </div>`;
+}
+
+function renderAdminBusinesses(){
+  const biz = DB.getBiz().sort((a,b)=>b.created.localeCompare(a.created));
+  const txMap = {};
+  DB.getTx().forEach(t=>{ txMap[t.bizId]=(txMap[t.bizId]||0)+1; });
+  return `
+  <div class="page-header"><div class="page-title">Businesses</div><div class="page-subtitle">${biz.length} registered businesses</div></div>
+  <div class="filter-bar">
+    <input class="form-input" style="max-width:280px" id="a-biz-search" placeholder="Search businesses…" oninput="renderSection()">
+    <select class="form-select" style="width:140px" id="a-biz-status" onchange="renderSection()">
+      <option value="all">All statuses</option>
+      <option value="active">Active</option>
+      <option value="pending">Pending</option>
+      <option value="suspended">Suspended</option>
+    </select>
+    <button class="btn btn-admin btn-sm" onclick="openCreateBizModal()">+ Add Business</button>
+  </div>
+  <div class="card">
+    <div class="table-wrap"><table>
+      <thead><tr><th>Business</th><th>Contact</th><th>Status</th><th>Plan</th><th>Transactions</th><th>Joined</th><th>Actions</th></tr></thead>
+      <tbody id="biz-table-body">${renderBizRows(biz,txMap)}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function renderBizRows(biz,txMap){
+  const q=(document.getElementById('a-biz-search')?.value||'').toLowerCase();
+  const st=document.getElementById('a-biz-status')?.value||'all';
+  return biz.filter(b=>{
+    if(st!=='all'&&b.status!==st) return false;
+    if(q&&!b.name.toLowerCase().includes(q)&&!b.ownerName.toLowerCase().includes(q)) return false;
+    return true;
+  }).map(b=>`<tr>
+    <td><div class="font-medium">${escHtml(b.name)}</div><div class="text-xs text-muted">${escHtml(b.ownerName)}</div></td>
+    <td class="text-xs text-muted">${escHtml(b.email||b.phone||'—')}</td>
+    <td><span class="badge ${statusBadge(b.status)}">${b.status}</span></td>
+    <td><span class="chip text-xs">${b.plan||'starter'}</span></td>
+    <td class="text-muted">${txMap[b.id]||0}</td>
+    <td class="text-sm text-muted">${fmtDate(b.created)}</td>
+    <td>
+      ${b.status==='pending'?`<button class="btn btn-success btn-sm" onclick="adminBizAction('${b.id}','active')">Approve</button> `:''}
+      ${b.status!=='suspended'?`<button class="btn btn-outline btn-sm" onclick="adminBizAction('${b.id}','suspended')">Suspend</button>`:`<button class="btn btn-outline btn-sm" onclick="adminBizAction('${b.id}','active')">Restore</button>`}
+      <button class="btn btn-ghost btn-sm" onclick="adminViewBiz('${b.id}')">View</button>
+    </td>
+  </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text3)">No businesses match your filter</td></tr>';
+}
+
+function renderAdminUsers(){
+  const users = DB.getUsers().filter(u=>u.role!=='admin');
+  const bizMap = {};
+  DB.getBiz().forEach(b=>{ bizMap[b.id]=b.name; });
+  return `
+  <div class="page-header"><div class="page-title">Users</div><div class="page-subtitle">${users.length} registered users (excluding admins)</div></div>
+  <div class="filter-bar">
+    <input class="form-input" style="max-width:280px" id="a-usr-q" placeholder="Search users…" oninput="renderSection()">
+    <select class="form-select" style="width:140px" id="a-usr-role" onchange="renderSection()">
+      <option value="all">All roles</option>
+      <option value="owner">Owner</option>
+      <option value="accountant">Accountant</option>
+    </select>
+    <button class="btn btn-admin btn-sm" onclick="openAddUserModal()">+ Add User</button>
+  </div>
+  <div class="card">
+    <div class="table-wrap"><table>
+      <thead><tr><th>User</th><th>Contact</th><th>Business</th><th>Role</th><th>Verified</th><th>Joined</th><th>Actions</th></tr></thead>
+      <tbody>${renderUserRows(users,bizMap)}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function renderUserRows(users,bizMap){
+  const q=(document.getElementById('a-usr-q')?.value||'').toLowerCase();
+  const role=document.getElementById('a-usr-role')?.value||'all';
+  return users.filter(u=>{
+    if(role!=='all'&&u.role!==role) return false;
+    if(q&&!u.name.toLowerCase().includes(q)&&!u.email?.toLowerCase().includes(q)) return false;
+    return true;
+  }).map(u=>`<tr>
+    <td><div class="font-medium">${escHtml(u.name)}</div></td>
+    <td class="text-xs text-muted">${escHtml(u.email||u.phone||'—')}</td>
+    <td class="text-sm text-muted">${escHtml(bizMap[u.bizId]||'—')}</td>
+    <td><span class="badge ${u.role==='owner'?'badge-teal':'badge-violet'}">${u.role}</span></td>
+    <td>${u.verified?'<span class="badge badge-green">✓ Yes</span>':'<span class="badge badge-yellow">⏳ Pending</span>'}</td>
+    <td class="text-sm text-muted">${fmtDate(u.created)}</td>
+    <td>
+      <button class="btn btn-ghost btn-sm" onclick="adminResetPwd('${u.id}')">Reset pwd</button>
+      <button class="btn btn-ghost btn-sm" onclick="adminDeleteUser('${u.id}','${escHtml(u.name)}')">Remove</button>
+    </td>
+  </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text3)">No users found</td></tr>';
+}
+
+function renderAdminTransactions(){
+  const allTx = DB.getTx().sort((a,b)=>b.date.localeCompare(a.date)||b.created.localeCompare(a.created));
+  const bizList = DB.getBiz();
+  const bizMap = {};
+  bizList.forEach(b=>{ bizMap[b.id]=b.name; });
+  const q=(S.adminTxFilter.q||'').toLowerCase();
+  const bizId=S.adminTxFilter.bizId||'all';
+  const filtered = allTx.filter(t=>{
+    if(bizId!=='all'&&t.bizId!==bizId) return false;
+    if(q&&!t.description.toLowerCase().includes(q)&&!t.category.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const totalInc = filtered.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const totalExp = filtered.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  return `
+  <div class="page-header"><div class="page-title">All Transactions</div><div class="page-subtitle">${filtered.length} transactions · Income: ${fmtMoneyShort(totalInc)} · Expenses: ${fmtMoneyShort(totalExp)}</div></div>
+  <div class="filter-bar">
+    <input class="form-input" style="max-width:240px" placeholder="Search…" value="${escHtml(S.adminTxFilter.q)}" oninput="S.adminTxFilter.q=this.value;renderSection()">
+    <select class="form-select" style="width:180px" onchange="S.adminTxFilter.bizId=this.value;renderSection()">
+      <option value="all">All businesses</option>
+      ${bizList.map(b=>`<option value="${b.id}" ${S.adminTxFilter.bizId===b.id?'selected':''}>${escHtml(b.name)}</option>`).join('')}
+    </select>
+    <button class="btn btn-outline btn-sm" onclick="S.adminTxFilter={q:'',bizId:'all'};renderSection()">Clear</button>
+  </div>
+  <div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>Date</th><th>Business</th><th>Description</th><th>Category</th><th class="text-right">Amount</th><th>Type</th><th>Source</th></tr></thead>
+    <tbody>${filtered.slice(0,100).map(t=>`<tr>
+      <td class="mono text-sm">${fmtDate(t.date)}</td>
+      <td class="text-sm text-muted">${escHtml(bizMap[t.bizId]||'Unknown')}</td>
+      <td>${escHtml(t.description)}</td>
+      <td><span class="badge ${t.type==='income'?'badge-teal':'badge-gray'} text-xs">${escHtml(t.category)}</span></td>
+      <td class="mono text-right ${t.type==='income'?'amount-in':'amount-out'}">${t.type==='income'?'+':'-'}${fmtMoney(t.amount)}</td>
+      <td><span class="badge ${t.type==='income'?'badge-green':'badge-red'}">${t.type}</span></td>
+      <td><span class="chip text-xs">${t.source||'web'}</span></td>
+    </tr>`).join('')}
+    ${filtered.length>100?`<tr><td colspan="7" style="text-align:center;padding:12px;color:var(--text3)">Showing first 100 of ${filtered.length} results</td></tr>`:''}
+    </tbody>
+  </table></div></div>`;
+}
+
+function renderAdminSettings(){
+  const stats = { biz:DB.getBiz().length, users:DB.getUsers().length, tx:DB.getTx().length };
+  return `
+  <div class="page-header"><div class="page-title">Admin Settings</div></div>
+  <div class="grid-2" style="align-items:start">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">System Configuration</div></div>
+        <div class="card-body">
+          <div class="form-group"><label class="form-label">Platform Name</label><input class="form-input" value="BookKeeper UG"></div>
+          <div class="form-group"><label class="form-label">Max Businesses</label><input class="form-input" type="number" value="150"></div>
+          <div class="form-group"><label class="form-label">Default Currency</label><select class="form-select"><option selected>UGX — Ugandan Shilling</option></select></div>
+          <div class="form-group"><label class="form-label">Default Plan for New Users</label><select class="form-select"><option selected>Starter (Free)</option><option>Pro</option></select></div>
+          <button class="btn btn-admin" onclick="toast('Settings saved (demo mode)','success')">Save Configuration</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">WhatsApp Integration</div></div>
+        <div class="card-body" style="font-size:13px">
+          <div class="form-group"><label class="form-label">WA Business Phone ID</label><input class="form-input" placeholder="From Meta Business Manager" value="1234567890123456" type="password"></div>
+          <div class="form-group"><label class="form-label">Access Token</label><input class="form-input" placeholder="Bearer token…" type="password" value="demo_token_xxxxx"></div>
+          <div class="form-group"><label class="form-label">Webhook Verify Token</label><input class="form-input" value="bk_webhook_secret_2025"></div>
+          <div style="background:var(--success-l);border:1px solid #A7F3D0;border-radius:var(--rs);padding:10px 12px;font-size:12px;color:var(--success);margin-bottom:12px">✅ Webhook connected · Last ping: just now</div>
+          <button class="btn btn-outline" onclick="toast('Test ping sent (demo mode)','info')">Test Connection</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">System Stats</div></div>
+        <div class="card-body">
+          <div class="spec-row" style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px"><span class="text-muted">Total businesses</span><span class="font-medium">${stats.biz} / 150</span></div>
+          <div class="spec-row" style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px"><span class="text-muted">Total users</span><span class="font-medium">${stats.users}</span></div>
+          <div class="spec-row" style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px"><span class="text-muted">Total transactions</span><span class="font-medium">${stats.tx}</span></div>
+          <div class="spec-row" style="display:flex;justify-content:space-between;padding:9px 0;font-size:13px"><span class="text-muted">Storage used</span><span class="font-medium">${Math.round(JSON.stringify(localStorage).length/1024)}KB</span></div>
+          <div class="progress-bar mt-2"><div class="progress-fill" style="width:${Math.round(stats.biz/150*100)}%;background:var(--admin)"></div></div>
+          <div class="text-xs text-muted mt-1">${stats.biz}/150 business slots used</div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">Data Management</div></div>
+        <div class="card-body">
+          <button class="btn btn-outline btn-block" style="margin-bottom:8px" onclick="adminExportAll()">⬇ Export All Data (CSV)</button>
+          <button class="btn btn-outline btn-block" style="margin-bottom:8px" onclick="toast('Backup created (demo)','success')">💾 Create Backup</button>
+          <button class="btn btn-danger btn-block" onclick="adminResetDemo()">🔄 Reset Demo Data</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Admin Account</div></div>
+        <div class="card-body">
+          <div class="flex items-center gap-3" style="margin-bottom:14px">
+            <div style="width:44px;height:44px;border-radius:50%;background:var(--admin-l);border:2px solid var(--admin-t);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--admin)">A</div>
+            <div><div class="font-bold">System Admin</div><div class="text-sm text-muted">admin@bookkeeper.ug</div><span class="admin-badge">ADMIN</span></div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="toast('Password change email sent (demo)','info')">Change Admin Password</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════
+   MODAL: ADD / EDIT TRANSACTION
+═══════════════════════════════════════════════ */
+function openAddTxModal(prefill={}){
+  showModal(`
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add Transaction</div><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <div class="contact-toggle" style="margin-bottom:0">
+          <button class="contact-toggle-btn ${(prefill.type||'income')==='income'?'active':''}" onclick="modalToggleType('income',this)">💰 Income</button>
+          <button class="contact-toggle-btn ${(prefill.type||'income')==='expense'?'active':''}" onclick="modalToggleType('expense',this)">💸 Expense</button>
+        </div>
+        <input type="hidden" id="m-type" value="${prefill.type||'income'}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount (UGX)</label>
+        <input class="form-input" id="m-amount" type="number" placeholder="e.g. 50000" value="${prefill.amount||''}" min="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="m-cat">
+          <optgroup label="Income">${CATS_INCOME.map(c=>`<option value="${escHtml(c)}" ${prefill.category===c?'selected':''}>${escHtml(c)}</option>`).join('')}</optgroup>
+          <optgroup label="Expenses">${CATS_EXPENSE.map(c=>`<option value="${escHtml(c)}" ${prefill.category===c?'selected':''}>${escHtml(c)}</option>`).join('')}</optgroup>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input class="form-input" id="m-desc" placeholder="Brief description" value="${escHtml(prefill.description||'')}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input class="form-input" id="m-date" type="date" value="${prefill.date||today()}">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAddTx()">Save Transaction</button>
+    </div>
+  </div>`);
+}
+
+function modalToggleType(type,btn){
+  document.getElementById('m-type').value=type;
+  document.querySelectorAll('.modal .contact-toggle-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function submitAddTx(){
+  const type=document.getElementById('m-type')?.value;
+  const amount=parseFloat(document.getElementById('m-amount')?.value);
+  const cat=document.getElementById('m-cat')?.value;
+  const desc=document.getElementById('m-desc')?.value.trim();
+  const date=document.getElementById('m-date')?.value;
+  if(!amount||amount<=0){ toast('Please enter a valid amount','error'); return; }
+  if(!desc){ toast('Please enter a description','error'); return; }
+  const tx={id:uid(),bizId:S.business?.id,userId:S.user?.id,amount,type,category:cat,description:desc,date:date||today(),created:now(),source:'web'};
+  DB.addTx(tx);
+  closeModal();
+  toast(`${type==='income'?'Income':'Expense'} of ${fmtMoney(amount)} saved!`,'success');
+  renderSection();
+}
+
+function openEditTxModal(txId){
+  const tx = DB.getTx().find(t=>t.id===txId);
+  if(!tx) return;
+  showModal(`
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Edit Transaction</div><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Amount (UGX)</label><input class="form-input" id="e-amount" type="number" value="${tx.amount}"></div>
+      <div class="form-group"><label class="form-label">Category</label>
+        <select class="form-select" id="e-cat">
+          <optgroup label="Income">${CATS_INCOME.map(c=>`<option value="${escHtml(c)}" ${tx.category===c?'selected':''}>${escHtml(c)}</option>`).join('')}</optgroup>
+          <optgroup label="Expenses">${CATS_EXPENSE.map(c=>`<option value="${escHtml(c)}" ${tx.category===c?'selected':''}>${escHtml(c)}</option>`).join('')}</optgroup>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Description</label><input class="form-input" id="e-desc" value="${escHtml(tx.description)}"></div>
+      <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="e-date" type="date" value="${tx.date}"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitEditTx('${txId}')">Save Changes</button>
+    </div>
+  </div>`);
+}
+
+function submitEditTx(txId){
+  const amount=parseFloat(document.getElementById('e-amount')?.value);
+  const cat=document.getElementById('e-cat')?.value;
+  const desc=document.getElementById('e-desc')?.value.trim();
+  const date=document.getElementById('e-date')?.value;
+  if(!amount||amount<=0){ toast('Please enter a valid amount','error'); return; }
+  DB.updateTx(txId,{amount,category:cat,description:desc,date,type:catType(cat)});
+  closeModal(); toast('Transaction updated','success'); renderSection();
+}
+
+function deleteTx(txId){
+  if(!confirm('Delete this transaction?')) return;
+  DB.deleteTx(txId); toast('Transaction deleted','success'); renderSection();
+}
+
+/* ═══════════════════════════════════════════════
+   ADMIN MODALS & ACTIONS
+═══════════════════════════════════════════════ */
+function openCreateBizModal(){
+  showModal(`
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add Business</div><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Business Name</label><input class="form-input admin" id="cb-name" placeholder="e.g. Kampala Grocers"></div>
+      <div class="form-group"><label class="form-label">Owner Name</label><input class="form-input admin" id="cb-owner" placeholder="Full name"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input admin" id="cb-email" type="email" placeholder="owner@business.com"></div>
+      <div class="form-group"><label class="form-label">Phone</label><input class="form-input admin" id="cb-phone" placeholder="+256..."></div>
+      <div class="form-group"><label class="form-label">Plan</label><select class="form-select" id="cb-plan"><option value="starter">Starter (Free)</option><option value="pro">Pro</option></select></div>
+      <div class="form-group"><label class="form-label">Initial Password</label><input class="form-input admin" id="cb-pwd" type="text" placeholder="Temp password for owner" value="Welcome@123"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-admin" onclick="adminCreateBiz()">Create Business</button>
+    </div>
+  </div>`);
+}
+
+function adminCreateBiz(){
+  const name=document.getElementById('cb-name')?.value.trim();
+  const owner=document.getElementById('cb-owner')?.value.trim();
+  const email=document.getElementById('cb-email')?.value.trim();
+  const phone=document.getElementById('cb-phone')?.value.trim();
+  const plan=document.getElementById('cb-plan')?.value;
+  const pwd=document.getElementById('cb-pwd')?.value;
+  if(!name||!owner||(!email&&!phone)||!pwd){ toast('Please fill in all required fields','error'); return; }
+  const bizId=uid(), userId=uid();
+  DB.addBiz({id:bizId,name,ownerName:owner,email,phone,status:'active',plan,created:now(),currency:'UGX'});
+  DB.addUser({id:userId,name:owner,email:email||'',phone:phone||'',role:'owner',bizId,pwd:hashPwd(pwd),created:now(),verified:true});
+  closeModal(); toast(`Business "${name}" created!`,'success'); renderSection();
+}
+
+function openAddUserModal(){
+  const bizList = DB.getBiz().filter(b=>b.status==='active');
+  showModal(`
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add User</div><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Full Name</label><input class="form-input admin" id="au-name" placeholder="Full name"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input admin" id="au-email" type="email" placeholder="email@example.com"></div>
+      <div class="form-group"><label class="form-label">Phone</label><input class="form-input admin" id="au-phone" placeholder="+256..."></div>
+      <div class="form-group"><label class="form-label">Business</label>
+        <select class="form-select" id="au-biz">
+          ${bizList.map(b=>`<option value="${b.id}">${escHtml(b.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Role</label><select class="form-select" id="au-role"><option value="owner">Owner</option><option value="accountant">Accountant</option></select></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="form-input admin" id="au-pwd" type="text" value="Welcome@123"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-admin" onclick="adminAddUser()">Add User</button>
+    </div>
+  </div>`);
+}
+
+function adminAddUser(){
+  const name=document.getElementById('au-name')?.value.trim();
+  const email=document.getElementById('au-email')?.value.trim();
+  const phone=document.getElementById('au-phone')?.value.trim();
+  const bizId=document.getElementById('au-biz')?.value;
+  const role=document.getElementById('au-role')?.value;
+  const pwd=document.getElementById('au-pwd')?.value;
+  if(!name||(!email&&!phone)||!bizId||!pwd){ toast('Please fill in all required fields','error'); return; }
+  DB.addUser({id:uid(),name,email:email||'',phone:phone||'',role,bizId,pwd:hashPwd(pwd),created:now(),verified:true});
+  closeModal(); toast(`User "${name}" added!`,'success'); renderSection();
+}
+
+function adminBizAction(bizId,status){
+  const biz=DB.getBiz().find(b=>b.id===bizId);
+  if(!biz) return;
+  DB.updateBiz(bizId,{status});
+  const labels={active:'Activated',suspended:'Suspended',pending:'Set to pending'};
+  toast(`${biz.name}: ${labels[status]||status}`,'success');
+  renderSection();
+}
+
+function adminViewBiz(bizId){
+  const biz=DB.getBiz().find(b=>b.id===bizId);
+  const users=DB.getUsers().filter(u=>u.bizId===bizId);
+  const tx=DB.getTx().filter(t=>t.bizId===bizId);
+  const s=calcSummary(tx);
+  showModal(`
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header"><div class="modal-title">${escHtml(biz?.name)}</div><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="modal-body">
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="stat-card"><div class="stat-label">Total Income</div><div class="stat-value" style="color:var(--success);font-size:18px">${fmtMoneyShort(s.income)}</div></div>
+        <div class="stat-card"><div class="stat-label">Net Profit</div><div class="stat-value" style="color:${s.profit>=0?'var(--success)':'var(--danger)'};font-size:18px">${fmtMoneyShort(s.profit)}</div></div>
+      </div>
+      <div style="font-size:13px;margin-bottom:12px">
+        <div class="flex justify-between" style="padding:7px 0;border-bottom:1px solid var(--border)"><span class="text-muted">Owner</span><span class="font-medium">${escHtml(biz?.ownerName)}</span></div>
+        <div class="flex justify-between" style="padding:7px 0;border-bottom:1px solid var(--border)"><span class="text-muted">Contact</span><span>${escHtml(biz?.email||biz?.phone||'—')}</span></div>
+        <div class="flex justify-between" style="padding:7px 0;border-bottom:1px solid var(--border)"><span class="text-muted">Status</span><span class="badge ${statusBadge(biz?.status)}">${biz?.status}</span></div>
+        <div class="flex justify-between" style="padding:7px 0;border-bottom:1px solid var(--border)"><span class="text-muted">Transactions</span><span class="font-medium">${tx.length}</span></div>
+        <div class="flex justify-between" style="padding:7px 0"><span class="text-muted">Users</span><span class="font-medium">${users.map(u=>u.name).join(', ')||'—'}</span></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal()">Close</button></div>
+  </div>`);
+}
+
+function adminResetPwd(userId){
+  const user=DB.getUsers().find(u=>u.id===userId);
+  if(!user) return;
+  const newPwd='Welcome@2025';
+  DB.updateUser(userId,{pwd:hashPwd(newPwd)});
+  toast(`Password reset for ${user.name}. New password: ${newPwd}`,'info');
+}
+
+function adminDeleteUser(userId,name){
+  if(!confirm(`Remove user "${name}"? This cannot be undone.`)) return;
+  const users=DB.getUsers().filter(u=>u.id!==userId); DB.setUsers(users);
+  toast(`User "${name}" removed`,'success'); renderSection();
+}
+
+function adminResetDemo(){
+  if(!confirm('Reset all demo data? This will clear everything and re-seed.')) return;
+  localStorage.removeItem('bk_seeded');
+  localStorage.removeItem('bk_users'); localStorage.removeItem('bk_businesses'); localStorage.removeItem('bk_transactions');
+  seedData();
+  toast('Demo data reset successfully','success'); renderSection();
+}
+
+function adminExportAll(){
+  const tx=DB.getTx(); const bizMap={};
+  DB.getBiz().forEach(b=>{ bizMap[b.id]=b.name; });
+  const rows=[['Date','Business','Description','Category','Type','Amount']];
+  tx.sort((a,b)=>b.date.localeCompare(a.date)).forEach(t=>rows.push([t.date,bizMap[t.bizId]||'Unknown',`"${t.description}"`,t.category,t.type,t.amount]));
+  downloadCSV(rows.map(r=>r.join(',')).join('\n'),'all-transactions.csv');
+  toast('Export downloaded','success');
+}
+
+/* ═══════════════════════════════════════════════
+   MISC ACTIONS
+═══════════════════════════════════════════════ */
+function updateTxFilter(key,val){ S.txFilter[key]=val; renderSection(); }
+function clearTxFilter(){ S.txFilter={type:'all',cat:'all',q:''}; renderSection(); }
+
+function updateQCats(){
+  const type=document.getElementById('q-type')?.value;
+  const catEl=document.getElementById('q-cat');
+  if(!catEl) return;
+  catEl.innerHTML=(type==='income'?CATS_INCOME:CATS_EXPENSE).map(c=>`<option>${c}</option>`).join('');
+}
+
+function quickAddTx(){
+  const type=document.getElementById('q-type')?.value;
+  const amount=parseFloat(document.getElementById('q-amount')?.value);
+  const cat=document.getElementById('q-cat')?.value;
+  const desc=document.getElementById('q-desc')?.value.trim()||cat;
+  if(!amount||amount<=0){ toast('Please enter an amount','error'); return; }
+  DB.addTx({id:uid(),bizId:S.business?.id,userId:S.user?.id,amount,type,category:cat,description:desc,date:today(),created:now(),source:'web'});
+  toast(`${type==='income'?'Income':'Expense'} of ${fmtMoney(amount)} recorded!`,'success');
+  document.getElementById('q-amount').value='';
+  document.getElementById('q-desc').value='';
+  renderSection();
+}
+
+function saveBizSettings(){
+  const name=document.getElementById('s-bizname')?.value.trim();
+  if(!name){ toast('Business name cannot be empty','error'); return; }
+  DB.updateBiz(S.business.id,{name});
+  S.business={...S.business,name};
+  toast('Business settings saved','success');
+}
+
+function saveUserSettings(){
+  const name=document.getElementById('s-uname')?.value.trim();
+  const email=document.getElementById('s-email')?.value.trim();
+  const phone=document.getElementById('s-phone')?.value.trim();
+  if(!name){ toast('Name cannot be empty','error'); return; }
+  DB.updateUser(S.user.id,{name,email,phone});
+  S.user={...S.user,name,email,phone};
+  toast('Profile saved','success');
+  renderApp();
+}
+
+function changePassword(){
+  const cur=document.getElementById('s-cpwd')?.value;
+  const np=document.getElementById('s-npwd')?.value;
+  const np2=document.getElementById('s-npwd2')?.value;
+  if(hashPwd(cur)!==S.user.pwd){ toast('Current password is incorrect','error'); return; }
+  if(!np||np.length<6){ toast('New password must be at least 6 characters','error'); return; }
+  if(np!==np2){ toast('New passwords do not match','error'); return; }
+  DB.updateUser(S.user.id,{pwd:hashPwd(np)});
+  S.user={...S.user,pwd:hashPwd(np)};
+  toast('Password updated successfully','success');
+}
+
+function exportCSV(){
+  const bizId=S.business?.id;
+  const tx=getTxForBiz(bizId);
+  const rows=[['Date','Description','Category','Type','Amount (UGX)']];
+  tx.forEach(t=>rows.push([t.date,`"${t.description}"`,t.category,t.type,t.amount]));
+  downloadCSV(rows.map(r=>r.join(',')).join('\n'),`transactions-${S.business?.name?.replace(/\s/g,'-')}-${today()}.csv`);
+  toast('CSV exported','success');
+}
+
+function downloadCSV(content,filename){
+  const blob=new Blob([content],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function statusBadge(status){
+  return {active:'badge-green',pending:'badge-yellow',suspended:'badge-red'}[status]||'badge-gray';
+}
+
+function attachSectionEvents(){
+  // Nothing extra needed — events are all inline onclick
+}
+
+/* ═══════════════════════════════════════════════
+   BOOKS OF ACCOUNTS — MAIN ROUTER
+═══════════════════════════════════════════════ */
+function renderBooks(){
+  const bizId = S.business?.id;
+  if(!bizId) return `<div class="empty-state"><div>No business linked</div></div>`;
+  const biz = S.business;
+  const periodOptions = getAvailableMonths(bizId);
+
+  const tabs = [
+    {id:'chart-of-accounts', icon:'📋', label:'Chart of Accounts'},
+    {id:'journal',           icon:'📔', label:'Journal Entries'},
+    {id:'general-ledger',    icon:'📒', label:'General Ledger'},
+    {id:'cash-book',         icon:'💵', label:'Cash Book'},
+    {id:'trial-balance',     icon:'⚖️',  label:'Trial Balance'},
+    {id:'income-statement',  icon:'📊', label:'Income Statement'},
+    {id:'balance-sheet',     icon:'🏦', label:'Balance Sheet'},
+  ];
+
+  const periodSel = `
+  <div class="period-selector">
+    <span style="font-size:12px;font-weight:600;color:var(--text3)">Period:</span>
+    <select class="form-select" style="width:180px" onchange="S.booksPeriod=this.value;renderSection()">
+      <option value="all" ${S.booksPeriod==='all'?'selected':''}>All time</option>
+      ${periodOptions.map(m=>`<option value="${m}" ${S.booksPeriod===m?'selected':''}>${formatMonth(m)}</option>`).join('')}
+    </select>
+    <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
+    <button class="btn btn-outline btn-sm" onclick="exportBooksCSV()">⬇ Export CSV</button>
+  </div>`;
+
+  let content = '';
+  if(S.booksTab==='chart-of-accounts')   content = renderChartOfAccounts(bizId);
+  else if(S.booksTab==='journal')        content = renderJournalEntries(bizId, periodSel);
+  else if(S.booksTab==='general-ledger') content = renderGeneralLedger(bizId, periodSel);
+  else if(S.booksTab==='cash-book')      content = renderCashBook2(bizId, periodSel);
+  else if(S.booksTab==='trial-balance')  content = renderTrialBalance(bizId, periodSel);
+  else if(S.booksTab==='income-statement') content = renderIncomeStatement(bizId, periodSel);
+  else if(S.booksTab==='balance-sheet')  content = renderBalanceSheet(bizId);
+
+  return `
+  <div class="print-header">
+    <h2>${escHtml(biz.name)} — ${tabs.find(t=>t.id===S.booksTab)?.label||'Books'}</h2>
+    <p>${S.booksPeriod==='all'?'All time':formatMonth(S.booksPeriod)} · Generated ${fmtDate(today())}</p>
+  </div>
+  <div class="page-header">
+    <div class="page-title">Books of Accounts</div>
+    <div class="page-subtitle">${escHtml(biz.name)} · Double-entry accounting engine</div>
+  </div>
+  <div class="books-nav">
+    ${tabs.map(t=>`<button class="books-nav-btn ${S.booksTab===t.id?'active':''}" onclick="S.booksTab='${t.id}';renderSection()">${t.icon} ${t.label}</button>`).join('')}
+  </div>
+  ${content}`;
+}
+
+/* ── CHART OF ACCOUNTS ── */
+function renderChartOfAccounts(bizId){
+  const ledger = buildLedger(bizId);
+  const groups = ['Assets','Liabilities','Equity','Income','Expenses'];
+  const typeClass = {asset:'at-asset',liability:'at-liability',equity:'at-equity',income:'at-income',expense:'at-expense'};
+  const normalColor = {debit:'var(--info)',credit:'var(--danger)'};
+
+  return `
+  <div style="margin-bottom:12px;font-size:13px;color:var(--text2);line-height:1.7">
+    The Chart of Accounts is the master list of all accounts used in the bookkeeping system. Every transaction is recorded against at least two accounts — one debit and one credit — ensuring the books always balance.
+  </div>
+  ${groups.map(grp=>{
+    const accts = COA.filter(a=>a.grp===grp);
+    return `
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header">
+        <div class="card-title" style="display:flex;align-items:center;gap:8px">
+          <span class="acct-type-badge ${typeClass[accts[0].type]}">${grp}</span>
+          <span style="font-weight:400;color:var(--text2);font-size:12px">${accts.length} accounts</span>
+        </div>
+        <div style="font-size:11px;color:var(--text3)">Normal balance: <strong style="color:${normalColor[accts[0].normal]}">${accts[0].normal.toUpperCase()}</strong></div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Code</th><th>Account Name</th><th>Description</th><th class="text-right">Balance</th><th>Status</th></tr></thead>
+        <tbody>
+          ${accts.map(a=>{
+            const bal = ledger[a.code]?.balance||0;
+            const hasActivity = (ledger[a.code]?.totalDr||0)+(ledger[a.code]?.totalCr||0)>0;
+            return `<tr>
+              <td><span class="code-badge">${a.code}</span></td>
+              <td class="font-medium">${escHtml(a.name)}</td>
+              <td class="text-sm text-muted">${escHtml(a.desc)}</td>
+              <td class="mono text-right ${bal>0?'font-medium':''}" style="color:${bal>0?(a.normal==='debit'?'var(--success)':'var(--danger)'):'var(--text3)'}">${bal>0?fmtMoney(bal):'—'}</td>
+              <td><span class="badge ${hasActivity?'badge-green':'badge-gray'}">${hasActivity?'Active':'No activity'}</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>
+    </div>`;
+  }).join('')}
+  <div class="card" style="background:var(--surface2)">
+    <div class="card-body" style="font-size:12px;color:var(--text2)">
+      <strong>Accounting equation:</strong> Assets = Liabilities + Equity &nbsp;|&nbsp;
+      <strong>Double-entry rule:</strong> Every transaction debits one account and credits another in equal amounts, keeping the books balanced.
+    </div>
+  </div>`;
+}
+
+/* ── JOURNAL ENTRIES ── */
+function renderJournalEntries(bizId, periodSel){
+  const entries = buildJournalEntries(bizId, S.booksPeriod);
+  const acctName = code => COA.find(a=>a.code===code)?.name||code;
+  const typeClass = {asset:'at-asset',liability:'at-liability',equity:'at-equity',income:'at-income',expense:'at-expense'};
+  const totalDr = entries.reduce((s,e)=>s+e.lines.reduce((ss,l)=>ss+l.dr,0),0);
+
+  return `
+  ${periodSel}
+  <div class="flex justify-between items-center mb-4" style="margin-bottom:12px">
+    <div style="font-size:13px;color:var(--text2)">${entries.length} journal entries · <span class="mono">${fmtMoney(totalDr)}</span> total posted</div>
+    <div style="font-size:11px;color:var(--text3)">Every entry: Σ Debits = Σ Credits</div>
+  </div>
+  <div class="card">
+    <div class="table-wrap"><table>
+      <thead><tr><th>Ref</th><th>Date</th><th>Account</th><th class="text-right">Debit (Dr)</th><th class="text-right">Credit (Cr)</th><th>Description</th><th>Source</th></tr></thead>
+      <tbody>
+        ${entries.length ? entries.map(e=>`
+          ${e.lines.map((l,li)=>`
+          <tr style="${li===0?'border-top:2px solid var(--border)':''}">
+            <td class="mono text-xs" style="color:var(--text3)">${li===0?e.ref:''}</td>
+            <td class="text-sm" style="color:var(--text3)">${li===0?fmtDate(e.date):''}</td>
+            <td>
+              <span class="code-badge" style="margin-right:5px">${l.account}</span>
+              <span class="${l.dr>0?'je-debit':'je-credit'} text-sm">${l.dr>0?'':'\u00a0\u00a0\u00a0\u00a0'}${escHtml(acctName(l.account))}</span>
+            </td>
+            <td class="text-right debit-col">${l.dr>0?fmtMoney(l.dr):'—'}</td>
+            <td class="text-right credit-col">${l.cr>0?fmtMoney(l.cr):'—'}</td>
+            <td class="text-sm text-muted" style="max-width:180px">${li===0?escHtml(e.description):''}</td>
+            <td>${li===0?`<span class="chip text-xs">${e.source}</span>`:''}</td>
+          </tr>`).join('')}
+        `).join('') : '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text3)">No entries for this period</td></tr>'}
+        ${entries.length?`<tr class="tb-total">
+          <td colspan="3" style="font-size:12px;font-weight:700;padding-left:14px">TOTALS</td>
+          <td class="text-right debit-col" style="font-weight:700">${fmtMoney(totalDr)}</td>
+          <td class="text-right credit-col" style="font-weight:700">${fmtMoney(totalDr)}</td>
+          <td colspan="2"></td>
+        </tr>`:''}
+      </tbody>
+    </table></div>
+  </div>`;
+}
+
+/* ── GENERAL LEDGER ── */
+function renderGeneralLedger(bizId, periodSel){
+  const ledger = buildLedger(bizId, S.booksPeriod);
+  const activeAccts = COA.filter(a=>(ledger[a.code]?.totalDr||0)+(ledger[a.code]?.totalCr||0)>0);
+  if(!S.booksAccount || !activeAccts.find(a=>a.code===S.booksAccount)){
+    S.booksAccount = activeAccts[0]?.code||'1010';
+  }
+  const acct = ledger[S.booksAccount];
+  const typeClass = {asset:'at-asset',liability:'at-liability',equity:'at-equity',income:'at-income',expense:'at-expense'};
+  const typeC = {asset:['var(--info)','var(--info-l)'], liability:['var(--warning)','var(--warning-l)'], equity:['var(--admin)','var(--admin-l)'], income:['var(--success)','var(--success-l)'], expense:['var(--danger)','var(--danger-l)']};
+  const [tc,tl] = typeC[acct.type]||['var(--text)','var(--surface2)'];
+
+  return `
+  ${periodSel}
+  <div class="ledger-account-selector">
+    ${activeAccts.map(a=>`<button class="ledger-acct-btn ${S.booksAccount===a.code?'active':''}" onclick="S.booksAccount='${a.code}';renderSection()">${a.code} · ${escHtml(a.name)}</button>`).join('')}
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div style="padding:16px 20px;background:${tl};border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <div><span class="code-badge" style="font-size:14px;padding:4px 10px">${acct.code}</span></div>
+      <div style="flex:1">
+        <div style="font-size:16px;font-weight:700;color:${tc}">${escHtml(acct.name)}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px">${escHtml(acct.desc)} · Normal balance: <strong>${acct.normal}</strong></div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em">Closing Balance</div>
+        <div style="font-size:22px;font-weight:700;color:${acct.balance>=0?tc:'var(--danger)'}; font-family:'JetBrains Mono',monospace">${fmtMoney(acct.balance)}</div>
+      </div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Reference</th><th>Description</th><th class="text-right" style="color:var(--info)">Debit (Dr)</th><th class="text-right" style="color:var(--danger)">Credit (Cr)</th><th class="text-right">Balance</th></tr></thead>
+      <tbody>
+        ${acct.entries.length ? acct.entries.map(e=>`<tr>
+          <td class="mono text-sm">${fmtDate(e.date)}</td>
+          <td class="mono text-xs text-muted">${e.ref}</td>
+          <td class="text-sm">${escHtml(e.desc)}</td>
+          <td class="text-right debit-col">${e.dr>0?fmtMoney(e.dr):'—'}</td>
+          <td class="text-right credit-col">${e.cr>0?fmtMoney(e.cr):'—'}</td>
+          <td class="text-right balance-col" style="color:${e.balance>=0?tc:'var(--danger)'}">${fmtMoney(e.balance)}</td>
+        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text3)">No activity in this account for the selected period</td></tr>'}
+        ${acct.entries.length?`<tr class="tb-total">
+          <td colspan="3" style="font-weight:700;padding-left:14px">TOTALS</td>
+          <td class="text-right debit-col" style="font-weight:700">${fmtMoney(acct.totalDr)}</td>
+          <td class="text-right credit-col" style="font-weight:700">${fmtMoney(acct.totalCr)}</td>
+          <td class="text-right balance-col" style="font-weight:700;color:${acct.balance>=0?tc:'var(--danger)'}">${fmtMoney(acct.balance)}</td>
+        </tr>`:''}
+      </tbody>
+    </table></div>
+  </div>
+  <!-- T-Account View -->
+  <div style="margin-bottom:8px;font-size:12px;font-weight:600;color:var(--text3);letter-spacing:.06em;text-transform:uppercase">T-Account View</div>
+  <div class="t-account-wrap" style="max-width:680px">
+    <div class="t-account-title">${acct.code} — ${escHtml(acct.name)}</div>
+    <div class="t-account-header t-account-dr-h">DEBIT (Dr)</div>
+    <div class="t-account-header t-account-cr-h">CREDIT (Cr)</div>
+    ${(()=>{
+      const drs=acct.entries.filter(e=>e.dr>0), crs=acct.entries.filter(e=>e.cr>0);
+      const maxLen=Math.max(drs.length,crs.length,1);
+      let rows='';
+      for(let i=0;i<maxLen;i++){
+        const d=drs[i], c=crs[i];
+        rows+=`<div class="t-account-body">${d?`<span class="mono text-sm">${fmtMoney(d.dr)}</span> <span class="text-xs text-muted">${escHtml(d.desc?.slice(0,28)||'')}</span>`:''}`;
+        rows+=`<div class="t-account-body t-account-body-r">${c?`<span class="text-xs text-muted">${escHtml(c.desc?.slice(0,28)||'')}</span> <span class="mono text-sm">${fmtMoney(c.cr)}</span>`:''}</div>`;
+      }
+      return rows;
+    })()}
+    <div class="t-account-total"><span class="mono" style="color:var(--info)">${fmtMoney(acct.totalDr)}</span></div>
+    <div class="t-account-total t-account-total-r"><span class="mono" style="color:var(--danger)">${fmtMoney(acct.totalCr)}</span></div>
+    <div class="t-account-total" style="grid-column:1/-1;background:var(--text);color:#fff;font-size:13px">
+      Closing Balance (${acct.normal==='debit'?'Dr':'Cr'}): <span class="mono">${fmtMoney(acct.balance)}</span>
+    </div>
+  </div>`;
+}
+
+/* ── CASH BOOK ── */
+function renderCashBook2(bizId, periodSel){
+  const ledger = buildLedger(bizId, S.booksPeriod);
+  const cashAcct = ledger['1010'];
+  const entries = cashAcct.entries;
+  let openBal = 0;
+  // Opening balance = all entries before this period in cash account
+  if(S.booksPeriod!=='all'){
+    const prevLedger = buildLedger(bizId);
+    const prevEntries = prevLedger['1010'].entries.filter(e=>monthOf(e.date)<S.booksPeriod);
+    prevEntries.forEach(e=>{ openBal += cashAcct.normal==='debit'?(e.dr-e.cr):(e.cr-e.dr); });
+  }
+  let running = openBal;
+  const rows = entries.map(e=>{
+    running += cashAcct.normal==='debit'?(e.dr-e.cr):(e.cr-e.dr);
+    return {...e, runBal:running};
+  });
+  const totalReceipts = entries.reduce((s,e)=>s+e.dr,0);
+  const totalPayments = entries.reduce((s,e)=>s+e.cr,0);
+  const closingBal = openBal + totalReceipts - totalPayments;
+
+  return `
+  ${periodSel}
+  <div style="margin-bottom:12px;font-size:13px;color:var(--text2)">
+    The Cash Book records all money received (receipts) and paid out (payments) through the business cash account. It acts as both a ledger account and a day book.
+  </div>
+  <!-- Summary cards -->
+  <div class="grid-3" style="margin-bottom:16px">
+    <div class="stat-card">
+      <div class="stat-label">Opening Balance</div>
+      <div class="stat-value" style="font-size:20px;color:var(--info);font-family:'JetBrains Mono',monospace">${fmtMoney(openBal)}</div>
+      <div class="stat-sub">${S.booksPeriod==='all'?'Start of records':'Start of period'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Receipts (Dr) / Payments (Cr)</div>
+      <div class="stat-value" style="font-size:16px">
+        <span style="color:var(--success);font-family:'JetBrains Mono',monospace">+${fmtMoney(totalReceipts)}</span>
+        <span style="color:var(--text3);font-size:13px;margin:0 4px">/</span>
+        <span style="color:var(--danger);font-family:'JetBrains Mono',monospace">-${fmtMoney(totalPayments)}</span>
+      </div>
+      <div class="stat-sub">${entries.length} transactions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Closing Balance</div>
+      <div class="stat-value" style="font-size:20px;color:${closingBal>=0?'var(--success)':'var(--danger)'};font-family:'JetBrains Mono',monospace">${fmtMoney(closingBal)}</div>
+      <div class="stat-sub">${closingBal>=0?'Cash in hand':'Deficit — check entries'}</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Cash Book — Account 1010 Cash / Bank</div>
+      <div style="font-size:11px;color:var(--text3)">Dr = Receipts · Cr = Payments</div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>Date</th><th>Ref</th><th>Particulars</th>
+        <th class="text-right" style="color:var(--success)">Receipts (Dr)</th>
+        <th class="text-right" style="color:var(--danger)">Payments (Cr)</th>
+        <th class="text-right">Running Balance</th>
+      </tr></thead>
+      <tbody>
+        <tr style="background:var(--info-l)">
+          <td class="mono text-sm">${S.booksPeriod==='all'?'Opening':'B/F'}</td>
+          <td></td><td style="font-weight:600;color:var(--info)">Balance brought forward</td>
+          <td class="text-right mono" style="color:var(--info)">${openBal>0?fmtMoney(openBal):'—'}</td>
+          <td class="text-right mono" style="color:var(--info)">${openBal<0?fmtMoney(-openBal):'—'}</td>
+          <td class="text-right balance-col" style="color:var(--info)">${fmtMoney(openBal)}</td>
+        </tr>
+        ${rows.map(e=>`<tr>
+          <td class="mono text-sm">${fmtDate(e.date)}</td>
+          <td class="mono text-xs text-muted">${e.ref}</td>
+          <td class="text-sm">${escHtml(e.desc)}</td>
+          <td class="text-right debit-col">${e.dr>0?fmtMoney(e.dr):'—'}</td>
+          <td class="text-right credit-col">${e.cr>0?fmtMoney(e.cr):'—'}</td>
+          <td class="text-right balance-col" style="color:${e.runBal>=0?'var(--success)':'var(--danger)'}">${fmtMoney(e.runBal)}</td>
+        </tr>`).join('')}
+        <tr class="tb-total">
+          <td colspan="3" style="font-weight:700;padding-left:14px">TOTALS / CLOSING BALANCE</td>
+          <td class="text-right debit-col" style="font-weight:700">${fmtMoney(totalReceipts)}</td>
+          <td class="text-right credit-col" style="font-weight:700">${fmtMoney(totalPayments)}</td>
+          <td class="text-right balance-col" style="font-weight:700;color:${closingBal>=0?'var(--success)':'var(--danger)'}">${fmtMoney(closingBal)}</td>
+        </tr>
+      </tbody>
+    </table></div>
+  </div>`;
+}
+
+/* ── TRIAL BALANCE ── */
+function renderTrialBalance(bizId, periodSel){
+  const tb = buildTrialBalance(bizId, S.booksPeriod);
+  const typeClass = {asset:'tb-row-asset',liability:'tb-row-liability',equity:'tb-row-equity',income:'tb-row-income',expense:'tb-row-expense'};
+  const typeLbl = {asset:'at-asset',liability:'at-liability',equity:'at-equity',income:'at-income',expense:'at-expense'};
+  const totDr = tb.reduce((s,a)=>s+a.totalDr,0);
+  const totCr = tb.reduce((s,a)=>s+a.totalCr,0);
+  const balanced = Math.abs(totDr-totCr)<1;
+
+  return `
+  ${periodSel}
+  <div style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+    <div style="font-size:13px;color:var(--text2)">
+      The trial balance lists all account balances to verify the books are in balance. Total debits must equal total credits.
+    </div>
+    <div class="${balanced?'badge badge-green':'badge badge-red'}" style="font-size:13px;padding:6px 14px">
+      ${balanced?'✓ Books balanced':'⚠ Books out of balance'}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Trial Balance — ${S.booksPeriod==='all'?'All time':formatMonth(S.booksPeriod)}</div>
+      <div style="font-size:11px;color:var(--text3)">${escHtml(S.business?.name)}</div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>Code</th><th>Account Name</th><th>Type</th>
+        <th class="text-right" style="color:var(--info)">Debit (Dr)</th>
+        <th class="text-right" style="color:var(--danger)">Credit (Cr)</th>
+        <th class="text-right">Net Balance</th>
+      </tr></thead>
+      <tbody>
+        ${tb.map(a=>`<tr class="${typeClass[a.type]||''}">
+          <td><span class="code-badge">${a.code}</span></td>
+          <td class="font-medium">${escHtml(a.name)}</td>
+          <td><span class="acct-type-badge ${typeLbl[a.type]||''}">${a.type}</span></td>
+          <td class="text-right debit-col">${a.totalDr>0?fmtMoney(a.totalDr):'—'}</td>
+          <td class="text-right credit-col">${a.totalCr>0?fmtMoney(a.totalCr):'—'}</td>
+          <td class="text-right balance-col" style="color:${a.balance>0?'var(--text)':'var(--text3)'}">${a.balance>0?fmtMoney(a.balance):'—'}</td>
+        </tr>`).join('')}
+        <tr class="tb-total">
+          <td colspan="3" style="font-weight:700;padding-left:14px">GRAND TOTALS</td>
+          <td class="text-right debit-col" style="font-weight:700">${fmtMoney(totDr)}</td>
+          <td class="text-right credit-col" style="font-weight:700">${fmtMoney(totCr)}</td>
+          <td class="text-right" style="font-weight:700;font-size:12px;color:${balanced?'var(--success)':'var(--danger)'}">${balanced?'BALANCED':'DIFFERENCE: '+fmtMoney(Math.abs(totDr-totCr))}</td>
+        </tr>
+      </tbody>
+    </table></div>
+  </div>
+  ${!balanced?`<div class="card" style="margin-top:12px;background:var(--danger-l);border-color:#FCA5A5"><div class="card-body" style="font-size:13px;color:var(--danger)">⚠ The debit total does not equal the credit total. This typically indicates a data entry error. Review recent journal entries for mistakes.</div></div>`:''}`;
+}
+
+/* ── INCOME STATEMENT ── */
+function renderIncomeStatement(bizId, periodSel){
+  const is = buildIncomeStatement(bizId, S.booksPeriod);
+  const period = S.booksPeriod==='all'?'All periods':formatMonth(S.booksPeriod);
+  const margin = is.totalIncome>0?Math.round(is.netProfit/is.totalIncome*100):0;
+
+  return `
+  ${periodSel}
+  <div class="print-header" style="display:none">
+    <h2>${escHtml(S.business?.name||'')}</h2>
+    <p>Income Statement (Profit & Loss) · ${period}</p>
+  </div>
+  <!-- Summary stats -->
+  <div class="grid-3" style="margin-bottom:16px">
+    <div class="stat-card">
+      <div class="stat-label">Gross Revenue</div>
+      <div class="stat-value" style="color:var(--success)">${fmtMoney(is.totalIncome)}</div>
+      <div class="stat-sub">${is.incomeAccts.length} income accounts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Expenses</div>
+      <div class="stat-value" style="color:var(--danger)">${fmtMoney(is.totalExpense)}</div>
+      <div class="stat-sub">${is.expenseAccts.length} expense accounts</div>
+    </div>
+    <div class="stat-card" style="border-top:3px solid ${is.netProfit>=0?'var(--success)':'var(--danger)'}">
+      <div class="stat-label">Net ${is.netProfit>=0?'Profit':'Loss'}</div>
+      <div class="stat-value" style="color:${is.netProfit>=0?'var(--success)':'var(--danger)'}">${fmtMoney(Math.abs(is.netProfit))}</div>
+      <div class="stat-sub">${margin}% net margin</div>
+    </div>
+  </div>
+  <div class="grid-2" style="align-items:start">
+    <!-- Income section -->
+    <div class="card">
+      <div style="padding:14px 20px;background:var(--success-l);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <div class="card-title" style="color:var(--success)">Income</div>
+        <span class="acct-type-badge at-income">4000–4999</span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Account</th><th>Name</th><th class="text-right">Amount</th></tr></thead>
+        <tbody>
+          ${is.incomeAccts.length?is.incomeAccts.map(a=>`<tr>
+            <td><span class="code-badge">${a.code}</span></td>
+            <td>${escHtml(a.name)}</td>
+            <td class="text-right mono amount-in">${fmtMoney(a.balance)}</td>
+          </tr>`).join(''):'<tr><td colspan="3" style="text-align:center;padding:20px;color:var(--text3)">No income recorded</td></tr>'}
+          <tr class="tb-total">
+            <td colspan="2" style="font-weight:700">Total Income</td>
+            <td class="text-right mono" style="color:var(--success);font-weight:700">${fmtMoney(is.totalIncome)}</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </div>
+    <!-- Expense section -->
+    <div class="card">
+      <div style="padding:14px 20px;background:var(--danger-l);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <div class="card-title" style="color:var(--danger)">Expenses</div>
+        <span class="acct-type-badge at-expense">5000–5999</span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Account</th><th>Name</th><th class="text-right">Amount</th></tr></thead>
+        <tbody>
+          ${is.expenseAccts.length?is.expenseAccts.map(a=>`<tr>
+            <td><span class="code-badge">${a.code}</span></td>
+            <td>${escHtml(a.name)}</td>
+            <td class="text-right mono amount-out">${fmtMoney(a.balance)}</td>
+          </tr>`).join(''):'<tr><td colspan="3" style="text-align:center;padding:20px;color:var(--text3)">No expenses recorded</td></tr>'}
+          <tr class="tb-total">
+            <td colspan="2" style="font-weight:700">Total Expenses</td>
+            <td class="text-right mono" style="color:var(--danger);font-weight:700">${fmtMoney(is.totalExpense)}</td>
+          </tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <!-- Net result -->
+  <div class="card" style="margin-top:14px;border-top:3px solid ${is.netProfit>=0?'var(--success)':'var(--danger)'}">
+    <div style="padding:20px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+      <div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${is.netProfit>=0?'var(--success)':'var(--danger)'}">NET ${is.netProfit>=0?'PROFIT':'LOSS'} — ${period}</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:3px">Total Income ${fmtMoney(is.totalIncome)} − Total Expenses ${fmtMoney(is.totalExpense)}</div>
+      </div>
+      <div style="font-size:30px;font-weight:800;font-family:'JetBrains Mono',monospace;color:${is.netProfit>=0?'var(--success)':'var(--danger)'}">${is.netProfit>=0?'+':''}${fmtMoney(is.netProfit)}</div>
+    </div>
+    <div style="padding:10px 24px;background:var(--surface2);border-top:1px solid var(--border);font-size:12px;color:var(--text2)">
+      Net profit margin: <strong>${margin}%</strong> &nbsp;|&nbsp;
+      ${is.netProfit>=0?'The business generated a profit for this period.':'The business ran at a loss. Review expenses to find cost-saving opportunities.'}
+    </div>
+  </div>`;
+}
+
+/* ── BALANCE SHEET ── */
+function renderBalanceSheet(bizId){
+  const bs = buildBalanceSheet(bizId);
+  const balanced = Math.abs(bs.totalAssets - bs.totalLandE) < 1;
+  const asOfDate = S.booksPeriod==='all'?today():(S.booksPeriod+'-'+new Date(S.booksPeriod+'-01').toISOString().slice(8,10));
+
+  const bsRow = (label, amount, indent=false, isTotal=false, isGrandTotal=false) => {
+    const cls = isGrandTotal?'bs-row grand-total':isTotal?'bs-row total':'bs-row';
+    const lblCls = indent?'bs-label indent':'bs-label';
+    const amtCls = `bs-amount${amount>0?' pos':amount<0?' neg':''}`;
+    return `<div class="${cls}"><span class="${lblCls}">${label}</span><span class="${amtCls}">${amount||amount===0?fmtMoney(amount):'—'}</span></div>`;
+  };
+
+  return `
+  <div style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+    <div style="font-size:13px;color:var(--text2)">Balance Sheet as at <strong>${fmtDate(asOfDate)}</strong> — showing all-time cumulative position.</div>
+    <div class="${balanced?'badge badge-green':'badge badge-red'}" style="font-size:13px;padding:6px 14px">${balanced?'✓ Balanced (Assets = Liabilities + Equity)':'⚠ Does not balance'}</div>
+  </div>
+  <div class="grid-2" style="align-items:start">
+    <!-- ASSETS -->
+    <div class="card">
+      <div style="padding:14px 20px;background:var(--info-l);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <div class="card-title" style="color:var(--info)">Assets</div>
+        <span class="acct-type-badge at-asset">1000–1999</span>
+      </div>
+      <div style="padding:14px 20px 4px">
+        <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Current Assets</div>
+      </div>
+      ${bsRow('Cash / Bank (1010)', bs.cash, true)}
+      ${bsRow('Accounts Receivable (1020)', bs.arBal, true)}
+      ${bsRow('Inventory / Stock (1030)', bs.inventory, true)}
+      ${bsRow('Prepaid Expenses (1040)', bs.prepaid, true)}
+      ${bsRow('TOTAL ASSETS', bs.totalAssets, false, true)}
+    </div>
+    <!-- LIABILITIES + EQUITY -->
+    <div class="card">
+      <div style="padding:14px 20px;background:var(--warning-l);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <div class="card-title" style="color:var(--warning)">Liabilities &amp; Equity</div>
+        <span class="acct-type-badge at-liability">2000–3999</span>
+      </div>
+      <div style="padding:14px 20px 4px">
+        <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Current Liabilities</div>
+      </div>
+      ${bsRow('Accounts Payable (2010)', bs.apPayable, true)}
+      ${bsRow('Loans Payable (2020)', bs.loansPayable, true)}
+      ${bsRow('Tax Payable (2030)', bs.taxPayable, true)}
+      ${bsRow('Total Liabilities', bs.totalLiabilities, false, true)}
+      <div style="padding:14px 20px 4px">
+        <div style="font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Owner's Equity</div>
+      </div>
+      ${bsRow("Owner's Capital (3010)", bs.capital, true)}
+      ${bsRow('Retained Earnings (3020)', bs.retained, true)}
+      ${bsRow('Total Equity', bs.totalEquity, false, true)}
+      ${bsRow('TOTAL LIABILITIES + EQUITY', bs.totalLandE, false, false, true)}
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="card-body" style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+      <div style="text-align:center">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Total Assets</div>
+        <div style="font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--info)">${fmtMoney(bs.totalAssets)}</div>
+      </div>
+      <div style="font-size:24px;color:var(--text3)">=</div>
+      <div style="text-align:center">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Total Liabilities</div>
+        <div style="font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--warning)">${fmtMoney(bs.totalLiabilities)}</div>
+      </div>
+      <div style="font-size:24px;color:var(--text3)">+</div>
+      <div style="text-align:center">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Total Equity</div>
+        <div style="font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--success)">${fmtMoney(bs.totalEquity)}</div>
+      </div>
+      <div style="flex:1;text-align:right">
+        <div class="${balanced?'badge badge-green':'badge badge-red'}" style="font-size:13px;padding:8px 16px">${balanced?'✓ Balanced':'⚠ Out of balance'}</div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px;background:var(--surface2)">
+    <div class="card-body" style="font-size:12px;color:var(--text2)">
+      <strong>Note:</strong> This balance sheet is derived from recorded transactions using the double-entry engine. 
+      Accounts Receivable (1020), Prepaid Expenses (1040), and Accounts Payable (2010) require manual journal entries to record accurately. 
+      Retained Earnings represents the cumulative net profit since business inception.
+    </div>
+  </div>`;
+}
+
+/* ── BOOKS CSV EXPORT ── */
+function exportBooksCSV(){
+  const bizId = S.business?.id;
+  const entries = buildJournalEntries(bizId, S.booksPeriod);
+  const acctName = code => COA.find(a=>a.code===code)?.name||code;
+  const rows = [['Ref','Date','Description','Account Code','Account Name','Debit (UGX)','Credit (UGX)']];
+  entries.forEach(e=>{
+    e.lines.forEach(l=>{
+      rows.push([e.ref, e.date, `"${e.description}"`, l.account, `"${acctName(l.account)}"`, l.dr||0, l.cr||0]);
+    });
+  });
+  downloadCSV(rows.map(r=>r.join(',')).join('\n'), `books-${S.business?.name?.replace(/\s/g,'-')}-${S.booksPeriod||'all'}-${today()}.csv`);
+  toast('Books exported to CSV','success');
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN RENDER
+═══════════════════════════════════════════════ */
+function render(){
+  if(S.view==='auth') renderAuth();
+  else renderApp();
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+seedData();
+if(!restoreSession()){ S.view='auth'; }
+render();
+</script>
+</body>
+</html>
